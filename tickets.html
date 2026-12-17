@@ -1,0 +1,67 @@
+<style>
+#bets{background:#0e1b2a;border:1px solid #295061;border-radius:14px;padding:18px;margin:16px 0}#bets summary{cursor:pointer;font-weight:700;font-size:17px;color:var(--a)}#bets summary span{float:right;font:11px monospace;letter-spacing:2px;margin-top:5px}#bets p{line-height:1.7;font-size:13px}#choices,#picks,#leaders{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#choices button{font:600 14px system-ui;flex:1;white-space:nowrap;padding:10px}#picks span,#leaders span{background:#08131f;border:1px solid #253e52;border-radius:8px;padding:10px 13px}#leaders span{font-size:13px}#picks span{font:bold 18px monospace;letter-spacing:1px}#picks .hit{border-color:var(--a);color:var(--a)}#reveal{font:13px system-ui}#pay{margin:12px 0;color:#ffda87;line-height:1.8}
+#profiles{display:flex;gap:8px;flex-wrap:wrap}#profiles button{flex:1;padding:12px 6px;white-space:pre-line;font:600 13px/1.8 system-ui}#leaders span[data-tag="穴"],#leaders span[data-tag="大穴"]{color:#ffd68b;border-color:#936b38}#field{overflow:auto;max-height:420px;margin-top:12px}#field td{font:13px system-ui;padding:10px}#field th{position:sticky;top:0}#field tr.chosen td:first-child{color:var(--a)}#field tr:not(.chosen){opacity:.75}#picks{max-height:245px;overflow:auto}#bets details summary{font-size:14px}#bets #rule{line-height:1.8}#bets #leaders span{line-height:1.65}#bets #profiles button.active{box-shadow:inset 0 -2px var(--a)}@media(max-width:600px){#bets{padding:12px}#bets #profiles button{font-size:11px}#bets #leaders span{flex:1 0 40%;font-size:12px;padding:7px}#bets summary span{display:none}}
+</style>
+<details id="bets" open><summary>券種別予想 <span>FORM / 08</span></summary>
+<p id="basis"></p><div id="choices"></div><div id="profiles"></div><div id="leaders"></div>
+<details><summary>全頭分析を見る　／　評価・人気差・近走</summary><div id="field"></div><p id="legend"></p></details><p id="strategy"></p><div id="rule"></div><div id="picks"></div><button id="reveal">確定結果と照合</button><div id="pay" aria-live="polite"></div></details>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+const [data,payout]=PAYLOAD
+const el=id=>document.getElementById(id)
+el('ticketSlot').append(el('bets'))
+const names=['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単']
+const rules=['1着の馬','各馬が3着以内（5〜7頭は2着以内）','1・2着の枠番号、順不同','1・2着の馬、順不同','ともに3着以内の2頭、順不同','1着 → 2着の順','上位3頭、順不同','1着 → 2着 → 3着の順']
+let mode=6,shown=false,plan=2
+const selector=document.querySelector('nav select')
+el('basis').textContent=payout?'阪神JF｜レース後の再現試算。近走と騎手成績で順位を決め、確定単勝人気を穴候補の選定に使用。事前予想の実績ではありません。':'近走指数の全頭順位と取得時の単勝人気を比較します。取得時の人気は最終人気と異なる場合があります。'
+el('legend').textContent=(payout?'評価指数は直近最大3走の着順の逆数に0.5を1走分加えた平均を80%、12月6日時点の補正勝率（勝数＋2）÷（騎乗数＋20）を20%として100倍。':'評価指数は近走の着順から計算。同点は馬番順。')+' 人気差は人気順位から評価順位を引いた値。プラスは人気より高評価。穴は6〜9番人気、大穴は10番人気以下。人気不明は「—」。指数は的中確率ではありません。'
+el('reveal').hidden=!payout
+function chip(parent,text,hit=false){const a=document.createElement('span');a.textContent=text;if(hit)a.className='hit';el(parent).append(a)}
+function render(){
+const info=data[selector.selectedIndex]
+el('bets').hidden=!info
+if(!info)return
+const {field,plans}=info,{top,groups}=plans[plan],group=groups[mode]
+el('leaders').replaceChildren();el('picks').replaceChildren()
+const tag=p=>p>=10?'大穴':p>=6?'穴':p?'人気上位':'人気不明'
+const mark=i=>['◎ 本命','○ 対抗','▲ 単穴','△ 連下','△ 連下'][i]||'相手'
+Array.from(el('profiles').children).forEach((b,i)=>{
+const n=plans[i].groups[mode].length
+b.textContent=['上位集中','上位拡大','穴を含める'][i]+' '+plans[i].top.length+'頭\n'+n+'点 ／ '+(n*100).toLocaleString()+'円'
+b.classList.toggle('active',i===plan);b.setAttribute('aria-pressed',i===plan)
+})
+const table=document.createElement('table')
+const head=table.insertRow()
+for(const t of ['評価順','馬番','馬名','人気','人気差','指数','近3走（着）','人気帯','候補']){const th=document.createElement('th');th.textContent=t;head.append(th)}
+field.forEach(([n,f,h,p,past,score],i)=>{
+const tr=table.insertRow(),gap=p-i-1,chosen=top.some(x=>x[0]===n)&&(mode!==0||plan!==0||i===0)
+if(chosen)tr.className='chosen'
+for(const v of [i+1,n,h,p||'—',p?(gap>0?'+':'')+gap:'—',score.toFixed(2),past.map(v=>v||'—').join(' / '),tag(p),chosen?'●':'—'])tr.insertCell().textContent=v
+if(chosen){
+const box=document.createElement('span');box.dataset.tag=tag(p)
+box.append(mark(i)+'　'+n+'番 '+h,document.createElement('br'), '評価'+(i+1)+'位 ・ '+(p?p+'人気':'人気不明')+(p>=6?' ・ '+tag(p):''))
+el('leaders').append(box)
+}
+})
+el('field').replaceChildren(table)
+el('strategy').textContent=['上位3頭を選択。単勝は本命のみ。','評価上位5頭までを選択。','上位5頭に加え、残りから穴・大穴の評価最上位を各1頭選択。該当馬がいない枠は評価順に補完。'][plan]+(mode>=6?' 上位3頭のうち最低2頭を含む組み合わせ。':mode>=2?' 上位3頭のうち最低1頭を含む組み合わせ。':'')+' 点数を増やすと費用も増えます。'
+Array.from(el('choices').children).forEach((b,i)=>{b.classList.toggle('active',i===mode);b.setAttribute('aria-pressed',i===mode)})
+const sep=[5,7].includes(mode)?' → ':' − '
+el('rule').textContent=rules[mode]+'　｜　'+group.length+'点　・　各100円換算 '+group.length*100+'円'
+let total=0
+for(const g of group){
+const paid=shown?payout[mode][g.join('-')]||0:0
+total+=paid;chip('picks',g.map(n=>n+(mode===2?'枠':'')).join(sep)+(paid?'　的中 '+paid.toLocaleString()+'円':''),paid>0)
+}
+if(!group.length)chip('picks','組み合わせなし')
+el('pay').textContent=shown?'確定　'+Object.keys(payout[mode]).map(k=>k.split('-').join(sep)).join(' ／ ')+'　｜　試算払戻 '+total.toLocaleString()+'円　差引 '+(total-group.length*100).toLocaleString()+'円':''
+el('reveal').textContent=shown?'照合を閉じる':'確定結果と照合'
+}
+for(let i=0;i<3;i++){const b=document.createElement('button');b.onclick=()=>{plan=i;render()};el('profiles').append(b)}
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{mode=i;render()};el('choices').append(b)})
+el('reveal').onclick=()=>{shown=!shown;render()}
+if(selector)selector.addEventListener('change',render)
+render()
+})
+</script>
