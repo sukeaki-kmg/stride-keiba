@@ -64,7 +64,7 @@ b.onclick=()=>{pick.selectedIndex=races.indexOf(x);pick.dispatchEvent(new Event(
 $('grid').append(row)}
 $('venue').textContent=dateLabel(r.code)+'　／　'+label(r.code)+'　'+r.dist
 $('race').textContent=r.title
-$('sub').textContent=h.length?r.status+' '+h.length+'頭　・　'+r.stamp+' 取得（日本時間）':'競馬番組　／　出馬表待ち'
+$('sub').textContent=h.length?r.status+' '+h.length+'頭　・　'+r.stamp+' 取得（日本時間）':'競馬番組　／　出馬表待ち'+(r.checked?'　番組確認 '+r.checked:'')
 $('program').href='https://race.netkeiba.com/top/race_list.html?kaisai_date='+r.code.slice(0,8)
 $('source').href='https://www.keibalab.jp/db/race/'+r.code+'/'
 $('line').replaceChildren()

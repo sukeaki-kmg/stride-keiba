@@ -9,9 +9,18 @@ days=[(sat+timedelta(days=i)).strftime('%Y%m%d') for i in (0,1)]
 local='--seed' in sys.argv
 cache=Path('../../work')
 dest=Path('docs/index.html')
+failures={}
 def fetch(url):
+    host=url.split('/')[2]
+    if failures.get(host,0)>=3:raise subprocess.CalledProcessError(28,'curl')
+    print('Fetching',url,flush=True)
     time.sleep(1.6)
-    return subprocess.check_output(['curl','-fsSL','--max-time','20',url]).decode('utf8','replace')
+    try: data=subprocess.check_output(['curl','-fsSL','--connect-timeout','4','--max-time','9',url]).decode('utf8','replace')
+    except subprocess.CalledProcessError as e:
+        if e.returncode in (6,7,28,35):failures[host]=failures.get(host,0)+1
+        raise
+    failures[host]=0
+    return data
 def clean(s):
     return ' '.join(html.unescape(re.sub('<[^>]*>','',s)).split())
 def one(pattern,s,default=''):
@@ -87,18 +96,29 @@ def main():
         except subprocess.SubprocessError:return ''
     for d in days:
         listing=(cache/('list'+d[-2:])).read_text() if local else tryfetch('https://race.netkeiba.com/top/race_list_sub.html?kaisai_date='+d)
-        for code,item in schedule(d,listing).items():races.setdefault(code,item)
+        program=schedule(d,listing)
+        for code,item in program.items():
+            races.setdefault(code,item)['checked']=now.strftime('%m/%d %H:%M')
     if not all(any(k.startswith(d) for k in races) for d in days):raise SystemExit('Schedule missing')
     stamp=now.strftime('%Y%m%d%H%M')
     count=0
+    fallback=[]
+    print('Schedule:',len(races),'races. Rider records:',len(stats),flush=True)
     for code in sorted(races):
         if not re.fullmatch(r'\d{12}',code):continue
         path=cache/'cards'/code
         if local and not path.exists():continue
         if not local and stamp>=code[:8]+'0900':continue
+        if not local and now.weekday()==3 and now.hour<17:
+            if code[8:] in ('0611','0911'):
+                trial=tryfetch(base+code+'/')
+                if '特別登録</h2>' in trial:
+                    provisional=parse(code,trial,stats)
+                    if provisional and not provisional['ready']:races[code]=provisional
+            continue
         s=path.read_text() if local else tryfetch(base+code+'/umabashira.html')
         r=parse(code,s,stats)
-        if not r and not local and not races[code]['field']:r=parse(code,tryfetch(base+code+'/'),stats)
+        if not r and not local and not races[code]['field'] and int(code[-2:])>=8:fallback.append(code)
         if r and (not races[code]['ready'] or r['ready']):
             races[code]=r
             count+=1
@@ -109,10 +129,19 @@ def main():
             saved=archive[code]['field']
             if [x[:4] for x in races[code]['field']]!=saved:
                 races[code]=next((x for x in read('races',[]) if x['code']==code),races[code])
-    for code,rec in archive.items():
+    print('Cards received:',count,flush=True)
+    for code in fallback:
+        s=tryfetch(base+code+'/')
+        if '特別登録</h2>' in s:
+            r=parse(code,s,stats)
+            if r and not r['ready']:races[code]=r
+    for code,rec in sorted(archive.items(),reverse=True):
         if local or 'result' in rec or stamp<code[:8]+'1700' or not re.fullmatch(r'\d{12}',code):continue
+        if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
         result=finish(code,tryfetch(base+code+'/'),rec)
         if result:rec['result']=result
+    if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3:
+        raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
     scores={k:metrics(v) for k,v in archive.items()}
     dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
