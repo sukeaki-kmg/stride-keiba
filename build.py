@@ -2,6 +2,7 @@ import re, json, sys, time, subprocess, html
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from logic import profile
+import alternate
 from record import schedule, lock, finish, metrics
 now=datetime.now(timezone(timedelta(hours=9)))
 sat=now.date()+timedelta(days=5-now.weekday())
@@ -15,12 +16,13 @@ def fetch(url):
     if failures.get(host,0)>=3:raise subprocess.CalledProcessError(28,'curl')
     print('Fetching',url,flush=True)
     time.sleep(1.6)
-    try: data=subprocess.check_output(['curl','-fsSL','--connect-timeout','4','--max-time','9',url]).decode('utf8','replace')
+    try: data=subprocess.check_output(['curl','-fsSL','--connect-timeout','4','--max-time','9',url])
     except subprocess.CalledProcessError as e:
         if e.returncode in (6,7,28,35):failures[host]=failures.get(host,0)+1
         raise
     failures[host]=0
-    return data
+    try:return data.decode('utf8')
+    except UnicodeDecodeError:return data.decode('euc_jp','replace')
 def clean(s):
     return ' '.join(html.unescape(re.sub('<[^>]*>','',s)).split())
 def one(pattern,s,default=''):
@@ -84,6 +86,7 @@ def parse(code,s,stats):
     return dict(code=code,title=title,dist=dist,status=status,field=horses,ready=ready,stamp=now.strftime('%m/%d %H:%M'))
 def main():
     stats=riders()
+    if not stats:stats={int(k):v for k,v in json.loads(Path('riders.json').read_text()).items() if v[0][:4]==days[0][:4] and v[0].replace('/','')<days[0]}
     previous=dest.read_text() if dest.exists() else ''
     def read(key,default):
         line='const '+key+'='
@@ -94,11 +97,19 @@ def main():
     def tryfetch(url):
         try:return fetch(url)
         except subprocess.SubprocessError:return ''
+    if not local and ('--check-source' in sys.argv or now.strftime('%Y%m%d')=='20261217'):
+        path='https://race.netkeiba.com/race/'
+        test=alternate.card(fetch(path+'shutuba_past.html?race_id=202609050411'),{},stats,'')
+        assert test and len(test['field'])==18
+        checked=alternate.result(fetch(path+'result.html?race_id=202609050411'),test)
+        assert checked and checked['top']==[1,5,9]
+        print('Secondary source verified: 18 runners, result 1-5-9',flush=True)
     for d in days:
         listing=(cache/('list'+d[-2:])).read_text() if local else tryfetch('https://race.netkeiba.com/top/race_list_sub.html?kaisai_date='+d)
         program=schedule(d,listing)
         for code,item in program.items():
-            races.setdefault(code,item)['checked']=now.strftime('%m/%d %H:%M')
+            races.setdefault(code,item)['netid']=item['netid']
+            races[code]['checked']=now.strftime('%m/%d %H:%M')
     if not all(any(k.startswith(d) for k in races) for d in days):raise SystemExit('Schedule missing')
     stamp=now.strftime('%Y%m%d%H%M')
     count=0
@@ -114,17 +125,22 @@ def main():
                 trial=tryfetch(base+code+'/')
                 if '特別登録</h2>' in trial:
                     provisional=parse(code,trial,stats)
-                    if provisional and not provisional['ready']:races[code]=provisional
+                    if provisional and not provisional['ready']:races[code]=dict(provisional,netid=races[code].get('netid'))
             continue
         s=path.read_text() if local else tryfetch(base+code+'/umabashira.html')
         r=parse(code,s,stats)
+        key=races[code].get('netid')
+        if not local and key and not r:
+            source=tryfetch('https://race.netkeiba.com/race/shutuba_past.html?race_id='+key)
+            r=alternate.card(source,races[code],stats,now.strftime('%m/%d %H:%M'))
+        if r and key:r['netid']=key
         if not r and not local and not races[code]['field'] and int(code[-2:])>=8:fallback.append(code)
         if r and (not races[code]['ready'] or r['ready']):
             races[code]=r
             count+=1
         if not local and code not in archive and r and datetime.now(now.tzinfo).strftime('%Y%m%d%H%M')<code[:8]+'0900':
             rec=lock(r,datetime.now(now.tzinfo).strftime('%Y%m%d%H%M'))
-            if rec:archive[code]=rec
+            if rec:archive[code]=dict(rec,netid=key)
         if code in archive and races[code]['ready']:
             saved=archive[code]['field']
             if [x[:4] for x in races[code]['field']]!=saved:
@@ -139,6 +155,8 @@ def main():
         if local or 'result' in rec or stamp<code[:8]+'1700' or not re.fullmatch(r'\d{12}',code):continue
         if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
         result=finish(code,tryfetch(base+code+'/'),rec)
+        if not result and rec.get('netid'):
+            result=alternate.result(tryfetch('https://race.netkeiba.com/race/result.html?race_id='+rec['netid']),rec)
         if result:rec['result']=result
     if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3:
         raise SystemExit('Race card host unavailable')

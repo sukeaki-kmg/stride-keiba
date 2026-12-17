@@ -11,7 +11,7 @@ def schedule(day,s):
         k=m[1]
         if k[:4]!=day[:4] or not 1<=int(k[-2:])<=12:continue
         code=day+k[4:6]+k[-2:]
-        out[code]=dict(code=code,title=html.unescape(name[1]),dist=distance[1],field=[],status='出馬表待ち',ready=False,stamp='')
+        out[code]=dict(code=code,netid=k,title=html.unescape(name[1]),dist=distance[1],field=[],status='出馬表待ち',ready=False,stamp='')
     return out
 
 def lock(r,stamp):
