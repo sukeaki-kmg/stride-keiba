@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="38 -62 400 400"><defs><linearGradient id="ice" x2="1" y2=".6"><stop stop-color="#578aff"/><stop offset=".55" stop-color="#6cffee"/><stop offset="1" stop-color="#9bffe6"/></linearGradient><radialGradient id="night"><stop stop-color="#12364a"/><stop offset="1" stop-color="#06101f"/></radialGradient></defs><rect x="38" y="-62" width="400" height="400" fill="url(#night)"/><g stroke="url(#ice)" stroke-linejoin="round" stroke-width="4.4" fill="#102f49">
+<path d="M73 242L135 158 90 174 176 99 136 106 219 57 266 49 268 17 292 46 320 22 312 61 336 83 341 102 403 157 397 179 376 193 346 176 305 165 280 143 255 191 263 238 175 259Z"/>
+<path fill="#0f8795" d="M73 242L219 57 266 49 210 114 175 259Z"/><path fill="#16498e" d="M175 259L210 114 280 143 255 191Z"/><path fill="#1e9eaa" d="M266 49L312 61 336 83 302 103 280 143 210 114Z"/><path fill="#49c9b2" d="M341 102L403 157 355 145 302 103Z"/>
+<path fill="none" d="M135 158L210 114 176 99 266 49 292 46 312 61 302 103 266 49 280 143 355 145 397 179M305 165L355 145 346 176M403 157L376 193M255 191L175 259M219 57L210 114 73 242M90 174L176 99M136 106L219 57"/>
+</g><path fill="#ffffff" d="M300 93L330 87 319 102Z M380 159L393 161 387 168Z"/>
+</svg>
