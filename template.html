@@ -12,18 +12,44 @@
 <path fill="none" d="M135 158L210 114 176 99 266 49 292 46 312 61 302 103 266 49 280 143 355 145 397 179M305 165L355 145 346 176M403 157L376 193M255 191L175 259M219 57L210 114 73 242M90 174L176 99M136 106L219 57"/>
 </g><path fill="#aaffeb" d="M305 94L327 90 320 100Z M380 159L393 161 387 168Z"/>
 <g fill="#abffed"><circle cx="210" cy="114" r="3"/><circle cx="280" cy="143" r="3"/><circle cx="266" cy="49" r="3"/><circle cx="135" cy="158" r="3"/><circle cx="355" cy="145" r="3"/><circle cx="255" cy="191" r="3"/><circle cx="312" cy="61" r="3"/><circle cx="176" cy="99" r="3"/></g></symbol></defs></svg>
-<dialog id="op"><svg viewBox="0 0 500 270"><use href="#horse"/></svg><strong>STRIDE</strong><small>AI RACING SYSTEM</small><div id="track"></div><button onclick="op.close()">SKIP　›</button></dialog>
+<style>
+#op{padding:0;overflow:hidden;isolation:isolate;background:transparent}
+#op::backdrop{background:transparent}
+#op:before{content:'';position:absolute;inset:0;z-index:-1;background:#060e19}
+#op button{z-index:5;background:#061423df}
+#op.gate:before,#op.gate>svg,#op.gate>strong,#op.gate>small,#op.gate>#track{visibility:hidden}
+#op.gate:before{visibility:visible;animation:clearSky .25s .54s both}
+#starting{position:absolute;inset:0;display:none;pointer-events:none;perspective:1000px;overflow:hidden}
+.gate #starting{display:block}
+#stalls{position:absolute;inset:0 -1%;display:flex;transform-origin:50% 50%;animation:approach 1.6s both;will-change:transform}
+.stall{position:relative;flex:1;perspective:85vh;border-inline:clamp(3px,.55vw,10px) solid #243944;background:linear-gradient(90deg,#6a9197,#11232c 35%,#172f3d 70%,#587787) left/5% 100% no-repeat;box-shadow:inset 0 0 0 2px #91b4b8}
+.stall:before{content:'';position:absolute;inset:0 0 77%;background:linear-gradient(#1c3643,#0b1b25 35%,#14675b 36%,#0c403e 88%,#598083 89%,#0a202a 94%);border-bottom:4px solid #64979e}
+.stall:after{content:'';position:absolute;inset:auto 0 0;height:5%;background:linear-gradient(#73868c,#0c232b 18%,#1f3f40);border-top:3px solid #9cb0aa}
+.stall b{position:absolute;top:10%;left:50%;transform:translateX(-50%);width:min(68%,14vh);height:10%;display:grid;place-content:center;font:italic 900 min(7vh,9vw)/1 Arial;color:#f7faf0;background:#0c282c;border:2px solid #518884;box-shadow:0 3px 0 #051b1e;border-radius:4px}
+.stall:nth-child(3) b{color:#062322;background:#74f6cf;border-color:#dcfff3}
+.stall i{position:absolute;top:23%;bottom:5%;width:50%;left:0;transform-origin:left center;--angle:-102deg;animation:kick .51s .55s cubic-bezier(.16,.82,.23,1) both;border:clamp(3px,.6vw,10px) solid #285e5d;border-top-color:#5d9a90;border-right-color:#4a8b81;background:linear-gradient(90deg,#04131d99,#233c4c55),repeating-linear-gradient(90deg,#08161e 0 12%,#497378 12% 15%,#89a9a5 15% 17%,#1d3f4b 17% 20%);box-shadow:inset 0 0 18px #000b,0 0 3px #020c0e;backface-visibility:hidden}
+.stall i+i{left:50%;transform-origin:right center;--angle:102deg}
+.stall i:before{content:'';position:absolute;inset:42% 0 0;background:repeating-linear-gradient(0deg,#0b2c32 0 2px,transparent 2px 23%),linear-gradient(90deg,#1e5352,#123937 65%,#0c2a30);border-block:6px solid #507f78;box-shadow:inset 0 0 10px #020c0e}
+.stall i:after{content:'';position:absolute;inset:38% -4px auto;height:1.6%;background:#c8dbcc;box-shadow:0 4px 0 #204c4b,0 9px 0 #061820}
+#beam{position:absolute;top:0;left:0;right:0;height:8%;background:linear-gradient(#334550,#0a1822 14%,#142c39 75%,#547076 76%,#09202a);display:flex;align-items:center;justify-content:center;gap:24px;font:italic 900 clamp(13px,2.7vh,26px) Arial;letter-spacing:.26em;color:#e1efef}
+#beam:before,#beam:after{content:'';width:1.5vh;height:1.5vh;border-radius:50%;animation:signal .01s .52s both}
+@keyframes signal{from{background:#ffae46;box-shadow:0 0 12px #ffab45}to{background:#60ffbf;box-shadow:0 0 18px #4fffbc}}
+@keyframes clearSky{to{opacity:0}}
+@keyframes kick{from{transform:rotateY(0)}to{transform:rotateY(var(--angle))}}
+@keyframes approach{0%{opacity:0;transform:scale(1.13)}12%{opacity:1;transform:scale(1)}35%{transform:scale(1)}43%{transform:translateY(.4%) scale(1.025)}54%{transform:scale(1.13)}91%{opacity:1;transform:scale(5.9)}100%{opacity:0;transform:scale(6.6)}}
+@media(max-width:680px){.stall:first-child,.stall:nth-child(5){display:none}#stalls{inset:0 -8%}}
+</style><dialog id="op"><div id="starting" aria-hidden="true"><div id="stalls"><div class="stall"><b>5</b><i></i><i></i></div><div class="stall"><b>4</b><i></i><i></i></div><div class="stall"><b>3</b><i></i><i></i></div><div class="stall"><b>2</b><i></i><i></i></div><div class="stall"><b>1</b><i></i><i></i></div><div id="beam">STRIDE</div></div></div><svg viewBox="0 0 500 270"><use href="#horse"/></svg><strong>STRIDE</strong><small>AI RACING SYSTEM</small><div id="track"></div><button onclick="stopOP()">SKIP　›</button></dialog>
 <style>
 .hero h1{font-size:clamp(23px,3.3vw,40px);max-width:68%;text-wrap:balance}.hero{margin:14px 0}.hero p{margin-bottom:18px}#dates{display:flex;gap:10px;margin-top:19px}#dates button{font:600 15px system-ui;flex:1;padding:12px}nav{margin:14px 0}select{max-width:100%}#note{font-size:13px;line-height:1.8}#rows{overflow:auto;max-height:65vh;background:#0c1623;border:1px solid #27394e;border-radius:12px}th{position:sticky;top:0}#rows td:nth-child(3){font-weight:bold;color:white}#rows td:nth-child(4){font-weight:400;color:#c3d2e2}a{color:var(--a)}#msg{padding:13px 16px;border-radius:9px;background:#162331;color:#f4ce93;font-size:13px;line-height:1.6}#bets[hidden],#msg[hidden]{display:none}#rows td{padding:12px}footer{line-height:2}#venue{color:var(--a)}@media(max-width:700px){nav button{padding:10px 4px}#dates button{font-size:13px}.hero h1{max-width:80%}.hero svg{opacity:.32}.line{flex-wrap:wrap}#rows td{padding:10px 8px}.line span{font-size:14px}#rows td:first-child{font-size:12px}}
 </style>
 <header><strong><i>///</i> STRIDE</strong><small>●　JRA 週末版</small><button onclick="play()">▷ OP 再生</button></header>
 <style>
 #trackStats{margin:16px 0;background:#0e1a28;border:1px solid #293f55;border-radius:14px;padding:15px}#trackStats summary{cursor:pointer;font-weight:600}#rates{display:flex;flex-wrap:wrap;gap:12px 35px;margin:12px 0}#rates b{display:block;font-size:20px}#rates small{font:12px system-ui}#trackStats p{font-size:12px;line-height:1.8}#grid>div{display:grid;grid-template-columns:52px repeat(12,minmax(0,1fr));gap:5px;margin:6px 0;align-items:center}#grid button{font:13px system-ui;padding:7px 0}#grid .pending{color:#8395aa;background:#0d1420}#grid .saved{color:#57f5d0}#grid .active{color:#041918;background:#57f5d0}#grid{margin:15px 0}#grid small{font:13px system-ui}#history{overflow:auto}#history tr:nth-child(2){background:none;box-shadow:none}#scope{font:12px system-ui;padding:7px;margin:8px 0} @media(max-width:680px){#grid>div{grid-template-columns:38px repeat(6,minmax(0,1fr))}#grid small{grid-row:span 2}#grid button{padding:6px 0}#rates{gap:12px}}
-</style><main><div id="dates"></div>
+</style><style>#deadline{display:inline-block;padding:6px 10px;border-radius:6px;background:#0a1424;color:#ffda87;font:600 13px system-ui;margin-top:12px}#deadline.done{color:var(--a);background:#103b37}#grid button.done:before{content:"✓";font-size:11px;margin-right:2px}#grid button.done:not(.active){border-color:#359c88}@media(max-width:680px){#grid button.done{font-size:11px}#deadline{font-size:12px}}</style><main><div id="dates"></div>
 <div id="grid"></div>
 <div id="trackStats"><div id="rates"></div><details><summary>勝率・券種別の的中率を見る</summary><select id="scope" aria-label="集計範囲"><option>選択日</option><option>今週末</option><option>累計</option></select> <select id="method" aria-label="予想方式"><option>全レース</option><option>通常戦</option><option>新馬戦</option></select>
-<div id="history"></div><p>本命勝率は予想1位が勝ったレース数 ÷ 集計対象数。開催日9時前に初めて保存した馬番付き予想を固定し、結果取得後に集計します。未予想・未確定・本命取消・上位同着は除外。券種別は出走取消等で頭数が変わったレースを除き、1点以上当たれば1レース的中です。— は対象なし。</p></details></div>
-<div class="hero"><svg viewBox="0 0 500 270"><use href="#horse"/></svg><div id="venue" class="mono"></div><h1 id="race"></h1><p id="sub"></p><div class="line" id="line"></div></div>
+<div id="history"></div><p>本命勝率は予想1位が勝ったレース数 ÷ 集計対象数。各レースの発走予定2時間前に、それまでの最後の予想を固定し、結果取得後に集計します。未予想・未確定・本命取消・上位同着は除外。券種別は出走取消等で頭数が変わったレースを除き、1点以上当たれば1レース的中です。— は対象なし。</p></details></div>
+<div class="hero"><svg viewBox="0 0 500 270"><use href="#horse"/></svg><div id="venue" class="mono"></div><div id="deadline" role="status"></div><h1 id="race"></h1><p id="sub"></p><div class="line" id="line"></div></div>
 <nav><button class="active" id="horses">出馬表・近走</button><button id="jockeys">騎手年間成績</button><select aria-label="レースを選択"></select></nav>
 <div id="msg"></div><p id="note"></p><div id="rows"></div><div id="ticketSlot"></div>
 <footer>近走指数は直近最大3走の着順の逆数に0.5を1走分加え、平均を100倍した参考値です。新馬戦は騎手指数で参考順位を表示します。未出走・記録なしは「—」。同点は馬番順、発表前は馬名順です。<br>特別登録には出走しない馬も含まれます。最新の枠順・出走取消は <a href="https://www.jra.go.jp/keiba/">JRA公式</a> でご確認ください。<br>参照　<a id="program">netkeiba・競馬番組</a>　／　<a id="source">競馬ラボ・対象レース</a>　／　<a href="https://v1.spaia-keiba.com/leading/jockey?order=asc&amp;order_column=rank&amp;year=2026">SPAIA競馬・騎手成績</a></footer>
@@ -33,7 +59,16 @@ const archive=ARCHIVEDATA
 const scores=SCOREDATA
 const $=id=>document.getElementById(id), pick=document.querySelector('nav select'),op=$('op')
 let timer,j=false
-function play(){clearTimeout(timer);op.showModal();timer=setTimeout(()=>op.close(),2350)}
+function stopOP(){clearTimeout(timer);op.classList.remove('gate');if(op.open)op.close()}
+op.addEventListener('cancel',stopOP)
+function play(){
+stopOP();op.showModal()
+timer=setTimeout(()=>{
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){stopOP();return}
+op.classList.add('gate')
+timer=setTimeout(stopOP,1610)
+},2350)
+}
 const places=['','札幌','函館','福島','新潟','東京','中山','中京','京都','阪神','小倉']
 const label=c=>places[+c.slice(8,10)]+' '+Number(c.slice(-2))+'R'
 const dateLabel=d=>d.slice(4,6)+'/'+d.slice(6,8)+'（'+'日月火水木金土'[new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8)).getDay()]+'）'
@@ -52,6 +87,19 @@ const tr=t.insertRow();for(const v of line)tr.insertCell().textContent=v}
 $('history').replaceChildren(t)
 }
 $('scope').onchange=$('method').onchange=stats
+const clockJST=()=>new Date(Date.now()+9*3600000).toISOString().replace(/[^0-9]/g,'').slice(0,12)
+const hm=t=>t.slice(-4,-2)+':'+t.slice(-2)
+function updateBadges(){
+const stamp=clockJST()
+for(const b of $('grid').querySelectorAll('button')){
+const rec=archive[b.dataset.code]
+b.classList.toggle('done',!!(rec?.deadline && stamp>=rec.deadline))
+}
+const r=races[pick.selectedIndex],rec=archive[r.code],due=rec?.deadline
+const done=!!due&&stamp>=due
+$('deadline').classList.toggle('done',done)
+$('deadline').textContent=(r.post?hm(r.post)+' 発走　｜　':'')+(due?(done?'✓ 予想確定　':'暫定予想　')+hm(due)+(done?' 固定済み':' 確定予定'):'予想待ち')
+}
 function draw(){
 const r=races[pick.selectedIndex],h=r.field
 stats()
@@ -60,9 +108,10 @@ const day=races.filter(x=>x.code.slice(0,8)===r.code.slice(0,8))
 for(const place of new Set(day.map(x=>x.code.slice(8,10)))){
 const row=document.createElement('div'),title=document.createElement('small');title.textContent=places[+place];row.append(title)
 for(const x of day.filter(x=>x.code.slice(8,10)===place)){
-const b=document.createElement('button');b.textContent=Number(x.code.slice(-2))+'R';b.title=x.title+'・'+x.status;b.className=x===r?'active':archive[x.code]?'saved':x.field.length?'':'pending'
+const b=document.createElement('button');b.textContent=Number(x.code.slice(-2))+'R';b.dataset.code=x.code;b.title=x.title+'・'+x.status;b.className=x===r?'active':archive[x.code]?'saved':x.field.length?'':'pending'
 b.onclick=()=>{pick.selectedIndex=races.indexOf(x);pick.dispatchEvent(new Event('change'))};row.append(b)}
 $('grid').append(row)}
+updateBadges()
 $('venue').textContent=dateLabel(r.code)+'　／　'+label(r.code)+'　'+r.dist
 $('race').textContent=r.title
 $('sub').textContent=h.length?r.status+' '+h.length+'頭　・　'+r.stamp+' 取得（日本時間）':'競馬番組　／　出馬表待ち'+(r.checked?'　番組確認 '+r.checked:'')
@@ -81,7 +130,7 @@ if(!h.length)$('msg').textContent='出馬表の取得待ちです。予想と勝
 const saved=archive[r.code]
 if(saved){
 $('msg').hidden=false
-$('msg').textContent=(saved.method==='debut'?'新馬戦・騎手成績による参考本命　':'保存した本命　')+saved.field[0][0]+'番 '+saved.field[0][2]+(saved.result?'　／　確定上位 '+saved.result.top.join(' → ')+'　／　'+(scores[r.code]?(scores[r.code][0]?'本命1着':'本命1着外'):'集計対象外'):'　／　結果待ち')
+$('msg').textContent=(saved.method==='debut'?'新馬戦・騎手成績による参考本命　':'本命　')+saved.field[0][0]+'番 '+saved.field[0][2]+(saved.result?'　／　確定上位 '+saved.result.top.join(' → ')+'　／　'+(scores[r.code]?(scores[r.code][0]?'本命1着':'本命1着外'):'集計対象外'):'　／　予想保存 '+hm(saved.at))
 }
 $('horses').classList.toggle('active',!j);$('jockeys').classList.toggle('active',j)
 $('note').textContent=j?'このレースの騎乗予定者を年内の勝利数順に表示。集計日は各行に記載。':'近走指数順　／　除外対象は末尾に表示。横スクロールで全項目を確認できます。'
@@ -121,6 +170,26 @@ $('dates').append(btn)}
 pick.onchange=draw
 $('horses').onclick=()=>{j=false;draw()};$('jockeys').onclick=()=>{j=true;draw()}
 $('dates').firstElementChild.click()
+const focused=new URL(location.href).searchParams.get('race')
+const chosen=races.findIndex(r=>r.code===focused)
+if(chosen>=0){
+$('dates').children[days.indexOf(focused.slice(0,8))].click()
+pick.selectedIndex=chosen
+draw()
+}
+let lastMinute=clockJST()
+function tick(){
+const stamp=clockJST()
+if(stamp===lastMinute)return
+const selected=races[pick.selectedIndex],due=archive[selected.code]?.deadline
+if(due&&lastMinute<due&&stamp>=due&&navigator.onLine){
+const u=new URL(location.href);u.searchParams.set('race',selected.code);u.searchParams.set('locked',due)
+lastMinute=stamp;updateBadges();location.replace(u);return
+}
+lastMinute=stamp;updateBadges()
+}
+setInterval(tick,1000)
+document.addEventListener('visibilitychange',tick)
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
 </script>
 TICKETHTML

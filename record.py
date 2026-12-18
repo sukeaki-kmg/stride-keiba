@@ -7,6 +7,7 @@ def schedule(day,s):
         m=re.search(r'race_id=(\d{12})',part)
         name=re.search(r'class="ItemTitle">([^<]+)',part)
         distance=re.search(r'class="RaceList_ItemLong[^"]*">([^<]+)',part)
+        if not distance:distance=re.search(r'<span class="">(障[0-9]+m)</span>',part)
         if not (m and name and distance):continue
         k=m[1]
         if k[:4]!=day[:4] or not 1<=int(k[-2:])<=12:continue
@@ -16,9 +17,16 @@ def schedule(day,s):
         out[code]=dict(code=code,netid=k,post=post,title=html.unescape(name[1]),dist=distance[1],field=[],status='出馬表待ち',ready=False,stamp='')
     return out
 
+from datetime import datetime,timedelta
+
+def cutoff(r):
+    post=r.get('post','')
+    if not re.fullmatch(r'(?:[01]\d|2[0-3])[0-5]\d',post):return ''
+    return (datetime.strptime(r['code'][:8]+post,'%Y%m%d%H%M')-timedelta(hours=2)).strftime('%Y%m%d%H%M')
+
 def lock(r,stamp):
-    if not r['ready'] or stamp>=r['code'][:8]+'0900':return
-    return dict(at=stamp,field=[[int(a),int(b or 0),c,d] for a,b,c,d,*_ in r['field']])
+    if not r['ready'] or stamp>=cutoff(r):return
+    return dict(at=stamp,deadline=cutoff(r),field=[[int(a),int(b or 0),c,d] for a,b,c,d,*_ in r['field']])
 
 def finish(code,s,record):
     if 'レース結果</h2>' not in s or code not in s:return
@@ -52,7 +60,7 @@ def metrics(record):
     wins=[{(top[0],)},{(n,) for n in top[:3 if len(field)>=8 else 2]},
           {pair([frames[n] for n in top[:2]])},{pair(top[:2])},
           {pair(top[:2]),pair(top[1:]),pair(top[::2])},{tuple(top[:2])},{pair(top)},{tuple(top)}]
-    plans=profile(field)['plans']
+    plans=record.get('plans') or profile(field)['plans']
     hits=[[int(bool(set(g)&wins[k])) if g and len(result['started'])==len(field) else None for k,g in enumerate(p['groups'])] for p in plans]
     return [int(first==top[0]),int(first in top),hits]
 

@@ -2,7 +2,7 @@ import unittest
 from record import lock,metrics
 class Test(unittest.TestCase):
     def setUp(self):
-        self.r=dict(ready=True,code='202612190601',field=[[i,i,str(i),i] for i in range(1,9)])
+        self.r=dict(ready=True,post='1100',code='202612190601',field=[[i,i,str(i),i] for i in range(1,9)])
     def test_cutoff(self):
         self.assertFalse(lock(self.r,'202612190900'))
         self.assertFalse(lock(dict(self.r,ready=False),'202612180800'))
@@ -19,7 +19,7 @@ class Test(unittest.TestCase):
 class DebutTests(unittest.TestCase):
     def test_newcomers(self):
         from debut import add_debut
-        r=dict(code='202612190604',title='2歳新馬',status='出馬表',field=[[i,i,'馬',0,[],0,'騎手',['2026/12/13',i,1,1,20],''] for i in range(1,5)])
+        r=dict(post='1100',code='202612190604',title='2歳新馬',status='出馬表',field=[[i,i,'馬',0,[],0,'騎手',['2026/12/13',i,1,1,20],''] for i in range(1,5)])
         a={}
         add_debut(r,a,'202612190900')
         self.assertFalse(a)
@@ -36,3 +36,20 @@ class Hourly(unittest.TestCase):
         self.assertTrue(result_due('202612190611',r,'202612191550'))
         self.assertFalse(result_due('202612200611',r,'202612191815'))
         self.assertTrue(result_due('202612190611',r,'202612200015'))
+
+class TwoHours(unittest.TestCase):
+    def test_freeze(self):
+        from build import prepare
+        from copy import deepcopy
+        a={}
+        r=dict(ready=True,post='1540',code='202612190611',title='特別',field=[[i,i,'馬',i] for i in range(1,9)])
+        prepare(r,a,None,'202612191200')
+        other=deepcopy(r)
+        other['field'].reverse()
+        prepare(other,a,r,'202612191339')
+        frozen=deepcopy(a)
+        self.assertEqual(a[r['code']]['deadline'],'202612191340')
+        self.assertEqual(prepare(r,a,other,'202612191340'),other)
+        self.assertEqual(prepare(r,a,other,'202612191600'),other)
+        self.assertEqual(a,frozen)
+        self.assertFalse(lock(dict(r,post=''),'202612190500'))

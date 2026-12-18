@@ -1,4 +1,4 @@
-from record import lock
+from record import lock,cutoff
 
 def add_debut(r,archive,stamp):
     code=r['code']
@@ -10,7 +10,7 @@ def add_debut(r,archive,stamp):
         if saved.get('method')=='debut':
             r.update(method='debut',ready=True,field=saved['snapshot'])
         return
-    if stamp>=code[:8]+'0900':return
+    if stamp>=cutoff(r):return
     if sum(bool(x[7] and sum(x[7][1:])) for x in h)<3:return
     for x in h:
         c=x[7][1:] if x[7] else []

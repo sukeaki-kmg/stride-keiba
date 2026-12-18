@@ -4,7 +4,7 @@ from datetime import datetime,timezone,timedelta
 from logic import profile
 from debut import add_debut
 import alternate
-from record import schedule, lock, finish, metrics, result_due
+from record import schedule, lock, finish, metrics, result_due, cutoff
 now=datetime.now(timezone(timedelta(hours=9)))
 sat=now.date()+timedelta(days=5-now.weekday())
 days=[(sat+timedelta(days=i)).strftime('%Y%m%d') for i in (0,1)]
@@ -94,6 +94,7 @@ def main():
         return json.loads(previous.split(line,1)[1].split('\n')[0]) if line in previous else default
     archive=read('archive',{})
     races={x['code']:x for x in read('races',[]) if x['code'][:8] in days}
+    previous_rows={x['code']:x for x in read('races',[])}
     base='https://www.keibalab.jp/db/race/'
     def tryfetch(url):
         try:return fetch(url)
@@ -110,7 +111,7 @@ def main():
         program=schedule(d,listing)
         for code,item in program.items():
             races.setdefault(code,item)['netid']=item['netid']
-            if item.get('post'):races[code]['post']=item['post']
+            if item.get('post') and not races[code].get('post'):races[code]['post']=item['post']
             races[code]['checked']=now.strftime('%m/%d %H:%M')
     if not all(any(k.startswith(d) for k in races) for d in days):raise SystemExit('Schedule missing')
     stamp=now.strftime('%Y%m%d%H%M')
@@ -119,10 +120,10 @@ def main():
     print('Schedule:',len(races),'races. Rider records:',len(stats),flush=True)
     for code in sorted(races):
         if not re.fullmatch(r'\d{12}',code):continue
-        if code in archive and races[code]['ready']:continue
+        if code in archive and stamp>=archive[code].get('deadline',cutoff(races[code])):continue
         path=cache/'cards'/code
         if local and not path.exists():continue
-        if not local and stamp>=code[:8]+'0900':continue
+        if not local and stamp>=(cutoff(races[code]) or code[:8]+'0000'):continue
         if not local and now.weekday()==3 and now.hour<17:
             if code[8:] in ('0611','0911'):
                 trial=tryfetch(base+code+'/')
@@ -138,16 +139,10 @@ def main():
             r=alternate.card(source,races[code],stats,now.strftime('%m/%d %H:%M'))
         if r and key:r.update(netid=key,post=races[code].get('post',''))
         if not r and not local and not races[code]['field'] and int(code[-2:])>=8:fallback.append(code)
-        if r and (not races[code]['ready'] or r['ready']):
+        if r and (not races[code]['ready'] or r['ready'] or '新馬' in r['title']):
+            r['post']=races[code].get('post','')
             races[code]=r
             count+=1
-        if not local and code not in archive and r and datetime.now(now.tzinfo).strftime('%Y%m%d%H%M')<code[:8]+'0900':
-            rec=lock(r,datetime.now(now.tzinfo).strftime('%Y%m%d%H%M'))
-            if rec:archive[code]=dict(rec,netid=key)
-        if code in archive and races[code]['ready']:
-            saved=archive[code]['field']
-            if [x[:4] for x in races[code]['field']]!=saved:
-                races[code]=next((x for x in read('races',[]) if x['code']==code),races[code])
     print('Cards received:',count,flush=True)
     for code in fallback:
         s=tryfetch(base+code+'/')
@@ -164,14 +159,38 @@ def main():
     if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3 and failures.get('race.netkeiba.com',0)>=3:
         raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
-    save(items,archive)
+    save(items,archive,previous_rows)
     print(len(items),len(stats),sum(len(r['field']) for r in items),count)
 
-def save(items,archive):
+def prepare(r,archive,old,stamp):
+    code=r['code']
+    prior=archive.get(code)
+    deadline=(prior or {}).get('deadline') or cutoff(r)
+    if prior and ('result' in prior or stamp>=deadline):
+        if old:return old
+        raise ValueError('Missing saved card '+code)
+    if not deadline or stamp>=deadline:
+        r['ready']=False
+        return r
+    candidate={}
+    if '新馬' in r['title']:
+        r['ready']=False
+        add_debut(r,candidate,stamp)
+    elif r['ready']:
+        candidate[code]=dict(lock(r,stamp),netid=r.get('netid'))
+    if code not in candidate:return old if prior else r
+    rec=candidate[code]
+    rec['plans']=profile(r['field'])['plans']
+    if prior and prior.get('field')==rec['field'] and prior.get('plans')==rec['plans']:
+        rec['at']=prior['at']
+    archive[code]=rec
+    return r
+
+def save(items,archive,previous_rows=None):
     timestamp=datetime.now(now.tzinfo).strftime('%Y%m%d%H%M')
-    for r in items:add_debut(r,archive,timestamp)
+    items=[prepare(r,archive,(previous_rows or {}).get(r['code']),timestamp) for r in items]
     scores={k:metrics(v) for k,v in archive.items()}
     dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
-    block=Path('tickets.html').read_text().replace('PAYLOAD',dump([[profile(r['field']) if r['ready'] else None for r in items],None]))
+    block=Path('tickets.html').read_text().replace('PAYLOAD',dump([[dict(field=r['field'],plans=archive[r['code']]['plans']) if r['ready'] else None for r in items],None]))
     dest.write_text(Path('template.html').read_text().replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
 if __name__=='__main__':main()
