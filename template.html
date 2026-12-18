@@ -21,12 +21,12 @@
 #trackStats{margin:16px 0;background:#0e1a28;border:1px solid #293f55;border-radius:14px;padding:15px}#trackStats summary{cursor:pointer;font-weight:600}#rates{display:flex;flex-wrap:wrap;gap:12px 35px;margin:12px 0}#rates b{display:block;font-size:20px}#rates small{font:12px system-ui}#trackStats p{font-size:12px;line-height:1.8}#grid>div{display:grid;grid-template-columns:52px repeat(12,minmax(0,1fr));gap:5px;margin:6px 0;align-items:center}#grid button{font:13px system-ui;padding:7px 0}#grid .pending{color:#8395aa;background:#0d1420}#grid .saved{color:#57f5d0}#grid .active{color:#041918;background:#57f5d0}#grid{margin:15px 0}#grid small{font:13px system-ui}#history{overflow:auto}#history tr:nth-child(2){background:none;box-shadow:none}#scope{font:12px system-ui;padding:7px;margin:8px 0} @media(max-width:680px){#grid>div{grid-template-columns:38px repeat(6,minmax(0,1fr))}#grid small{grid-row:span 2}#grid button{padding:6px 0}#rates{gap:12px}}
 </style><main><div id="dates"></div>
 <div id="grid"></div>
-<div id="trackStats"><div id="rates"></div><details><summary>勝率・券種別の的中率を見る</summary><select id="scope" aria-label="集計範囲"><option>選択日</option><option>今週末</option><option>累計</option></select>
+<div id="trackStats"><div id="rates"></div><details><summary>勝率・券種別の的中率を見る</summary><select id="scope" aria-label="集計範囲"><option>選択日</option><option>今週末</option><option>累計</option></select> <select id="method" aria-label="予想方式"><option>全レース</option><option>通常戦</option><option>新馬戦</option></select>
 <div id="history"></div><p>本命勝率は予想1位が勝ったレース数 ÷ 集計対象数。開催日9時前に初めて保存した馬番付き予想を固定し、結果取得後に集計します。未予想・未確定・本命取消・上位同着は除外。券種別は出走取消等で頭数が変わったレースを除き、1点以上当たれば1レース的中です。— は対象なし。</p></details></div>
 <div class="hero"><svg viewBox="0 0 500 270"><use href="#horse"/></svg><div id="venue" class="mono"></div><h1 id="race"></h1><p id="sub"></p><div class="line" id="line"></div></div>
 <nav><button class="active" id="horses">出馬表・近走</button><button id="jockeys">騎手年間成績</button><select aria-label="レースを選択"></select></nav>
 <div id="msg"></div><p id="note"></p><div id="rows"></div><div id="ticketSlot"></div>
-<footer>近走指数は直近最大3走の着順の逆数に0.5を1走分加え、平均を100倍した参考値です。騎手成績は参考表示。未出走・記録なしは「—」。同点は馬番順、発表前は馬名順です。<br>特別登録には出走しない馬も含まれます。最新の枠順・出走取消は <a href="https://www.jra.go.jp/keiba/">JRA公式</a> でご確認ください。<br>参照　<a id="program">netkeiba・競馬番組</a>　／　<a id="source">競馬ラボ・対象レース</a>　／　<a href="https://v1.spaia-keiba.com/leading/jockey?order=asc&amp;order_column=rank&amp;year=2026">SPAIA競馬・騎手成績</a></footer>
+<footer>近走指数は直近最大3走の着順の逆数に0.5を1走分加え、平均を100倍した参考値です。新馬戦は騎手指数で参考順位を表示します。未出走・記録なしは「—」。同点は馬番順、発表前は馬名順です。<br>特別登録には出走しない馬も含まれます。最新の枠順・出走取消は <a href="https://www.jra.go.jp/keiba/">JRA公式</a> でご確認ください。<br>参照　<a id="program">netkeiba・競馬番組</a>　／　<a id="source">競馬ラボ・対象レース</a>　／　<a href="https://v1.spaia-keiba.com/leading/jockey?order=asc&amp;order_column=rank&amp;year=2026">SPAIA競馬・騎手成績</a></footer>
 <script>
 const races=RACEDATA
 const archive=ARCHIVEDATA
@@ -40,17 +40,18 @@ const dateLabel=d=>d.slice(4,6)+'/'+d.slice(6,8)+'（'+'日月火水木金土'[n
 function stats(){
 const d=races[pick.selectedIndex].code.slice(0,8),scope=$('scope').selectedIndex
 const codes=Object.keys(archive).filter(k=>scope===2||(scope===1?days.includes(k.slice(0,8)):k.startsWith(d)))
-const results=codes.map(k=>scores[k]).filter(Boolean)
+const filtered=codes.filter(k=>!$('method').selectedIndex||($('method').selectedIndex===2)===(archive[k].method==='debut'))
+const results=filtered.map(k=>scores[k]).filter(Boolean)
 const rate=values=>{const a=values.filter(x=>x!=null),n=a.length,w=a.reduce((v,x)=>v+x,0);return n?(100*w/n).toFixed(1)+'%（'+w+'/'+n+'）':'—（0件）'}
 $('rates').replaceChildren()
-for(const [name,value] of [['集計範囲',['選択日','今週末','累計'][scope]],['保存済み',codes.length+'件'],['本命勝率',rate(results.map(x=>x[0]))],['本命3着内率',rate(results.map(x=>x[1]))]]){
+for(const [name,value] of [['集計範囲',['選択日','今週末','累計'][scope]+'・'+$('method').selectedOptions[0].textContent],['保存済み',filtered.length+'件'],['本命勝率',rate(results.map(x=>x[0]))],['本命3着内率',rate(results.map(x=>x[1]))]]){
 const box=document.createElement('div'),a=document.createElement('small'),b=document.createElement('b');a.textContent=name;b.textContent=value;box.append(a,b);$('rates').append(box)}
 const t=document.createElement('table')
 for(const line of [['券種','上位集中','上位拡大','穴を含める'],...['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単'].map((n,i)=>[n,...[0,1,2].map(k=>rate(results.map(x=>x[2][k][i])))])]){
 const tr=t.insertRow();for(const v of line)tr.insertCell().textContent=v}
 $('history').replaceChildren(t)
 }
-$('scope').onchange=stats
+$('scope').onchange=$('method').onchange=stats
 function draw(){
 const r=races[pick.selectedIndex],h=r.field
 stats()
@@ -71,7 +72,7 @@ $('source').href=r.via?'https://race.netkeiba.com/race/shutuba_past.html?race_id
 $('line').replaceChildren()
 for(const x of h.filter(x=>x[5]&&!x[8]).slice(0,3)){
 const span=document.createElement('span'),small=document.createElement('small'),b=document.createElement('b')
-small.textContent='近走指数 '+x[5].toFixed(1);b.textContent=x[2];span.append(small,b);$('line').append(span)}
+small.textContent=(r.method==='debut'?'騎手指数 ':'近走指数 ')+x[5].toFixed(1);b.textContent=x[2];span.append(small,b);$('line').append(span)}
 $('msg').hidden=r.ready
 $('msg').textContent=r.status==='特別登録'?'特別登録の段階です。騎手は予定で、馬番・買い目は出馬表の取得後に表示します。':'馬番または近走の記録が不足しているため、買い目は保留中です。'
 $('rows').hidden=!h.length
@@ -80,7 +81,7 @@ if(!h.length)$('msg').textContent='出馬表の取得待ちです。予想と勝
 const saved=archive[r.code]
 if(saved){
 $('msg').hidden=false
-$('msg').textContent='保存した本命　'+saved.field[0][0]+'番 '+saved.field[0][2]+(saved.result?'　／　確定上位 '+saved.result.top.join(' → ')+'　／　'+(scores[r.code]?(scores[r.code][0]?'本命1着':'本命1着外'):'集計対象外'):'　／　結果待ち')
+$('msg').textContent=(saved.method==='debut'?'新馬戦・騎手成績による参考本命　':'保存した本命　')+saved.field[0][0]+'番 '+saved.field[0][2]+(saved.result?'　／　確定上位 '+saved.result.top.join(' → ')+'　／　'+(scores[r.code]?(scores[r.code][0]?'本命1着':'本命1着外'):'集計対象外'):'　／　結果待ち')
 }
 $('horses').classList.toggle('active',!j);$('jockeys').classList.toggle('active',j)
 $('note').textContent=j?'このレースの騎乗予定者を年内の勝利数順に表示。集計日は各行に記載。':'近走指数順　／　除外対象は末尾に表示。横スクロールで全項目を確認できます。'
@@ -95,8 +96,15 @@ const [stamp,...c]=a,n=c.reduce((a,b)=>a+b,0)
 row([name,n,...c,...[1,2,3].map(i=>n?(100*c.slice(0,i).reduce((a,b)=>a+b,0)/n).toFixed(1)+'%':'—'),stamp])}
 if(!people.size)$('note').textContent='騎手の発表待ちです。'
 }else{
+if(r.method==='debut'){
+$('note').textContent='新馬戦の参考予想です。騎手の本年勝率と3着内率を同じ重みで評価し、騎乗数が少ない場合は20鞍分（2勝・3着以内6回）を加えて補正。馬の能力や勝つ確率を示す数値ではありません。成績不明は末尾に表示します。'
+row(['順位','馬番','馬名','騎手','騎手指数','騎乗数','勝率','3着内率','枠','集計日'],true)
+h.forEach(([n,f,name,p,form,score,rider,rec],i)=>{
+const c=rec?rec.slice(1):[],total=c.reduce((a,b)=>a+b,0),pct=k=>total?(100*c.slice(0,k).reduce((a,b)=>a+b,0)/total).toFixed(1)+'%':'—'
+row([score?i+1:'—',n,name,rider,score||'—',total||'—',pct(1),pct(3),f,rec?.[0]||'—'])})
+}else{
 row(['順位','馬番','馬名','騎手','指数','前走','2走前','3走前','枠','人気'],true)
-h.forEach(([n,f,name,p,form,score,rider,rec,flag],i)=>row([flag||(score?i+1:'—'),n||'—',name,rider,score||'—',...[0,1,2].map(k=>form[k]?form[k]+'着':'—'),f||'—',p||'—']))}
+h.forEach(([n,f,name,p,form,score,rider,rec,flag],i)=>row([flag||(score?i+1:'—'),n||'—',name,rider,score||'—',...[0,1,2].map(k=>form[k]?form[k]+'着':'—'),f||'—',p||'—']))}}
 $('rows').replaceChildren(table);$('rows').scrollTop=0
 }
 races.forEach((r,i)=>pick.add(new Option(label(r.code)+'　'+r.title,i)))

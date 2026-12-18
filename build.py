@@ -2,6 +2,7 @@ import re, json, sys, time, subprocess, html
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from logic import profile
+from debut import add_debut
 import alternate
 from record import schedule, lock, finish, metrics
 now=datetime.now(timezone(timedelta(hours=9)))
@@ -161,9 +162,14 @@ def main():
     if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3:
         raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
+    save(items,archive)
+    print(len(items),len(stats),sum(len(r['field']) for r in items),count)
+
+def save(items,archive):
+    timestamp=datetime.now(now.tzinfo).strftime('%Y%m%d%H%M')
+    for r in items:add_debut(r,archive,timestamp)
     scores={k:metrics(v) for k,v in archive.items()}
     dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     block=Path('tickets.html').read_text().replace('PAYLOAD',dump([[profile(r['field']) if r['ready'] else None for r in items],None]))
     dest.write_text(Path('template.html').read_text().replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
-    print(len(items),len(stats),sum(len(r['field']) for r in items),count)
 if __name__=='__main__':main()

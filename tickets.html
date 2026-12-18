@@ -22,13 +22,16 @@ function render(){
 const info=data[selector.selectedIndex]
 el('bets').hidden=!info
 if(!info)return
+const debut=races[selector.selectedIndex].method==='debut'
+el('basis').textContent=debut?'新馬戦の参考買い目。騎手指数の順位を使用します。':'近走指数と取得時の人気を使用します。'
+el('legend').textContent=(debut?'騎手指数は補正した勝率と3着内率の平均です。':'近走指数は過去の着順から計算します。')+' 人気差は人気順位から評価順位を引いた値です。人気未取得時は評価順で補完します。'
 const {field,plans}=info,{top,groups}=plans[plan],group=groups[mode]
 el('leaders').replaceChildren();el('picks').replaceChildren()
 const tag=p=>p>=10?'大穴':p>=6?'穴':p?'人気上位':'人気不明'
 const mark=i=>['◎ 本命','○ 対抗','▲ 単穴','△ 連下','△ 連下'][i]||'相手'
 Array.from(el('profiles').children).forEach((b,i)=>{
 const n=plans[i].groups[mode].length
-b.textContent=['上位集中','上位拡大','穴を含める'][i]+' '+plans[i].top.length+'頭\n'+n+'点 ／ '+(n*100).toLocaleString()+'円'
+b.textContent=['上位集中','上位拡大',field.some(x=>x[3]>=6)?'穴を含める':'評価順'][i]+' '+plans[i].top.length+'頭\n'+n+'点 ／ '+(n*100).toLocaleString()+'円'
 b.classList.toggle('active',i===plan);b.setAttribute('aria-pressed',i===plan)
 })
 const table=document.createElement('table')
@@ -37,7 +40,7 @@ for(const t of ['評価順','馬番','馬名','人気','人気差','指数','近
 field.forEach(([n,f,h,p,past,score],i)=>{
 const tr=table.insertRow(),gap=p-i-1,chosen=top.some(x=>x[0]===n)&&(mode!==0||plan!==0||i===0)
 if(chosen)tr.className='chosen'
-for(const v of [i+1,n,h,p||'—',p?(gap>0?'+':'')+gap:'—',score.toFixed(2),past.map(v=>v||'—').join(' / '),tag(p),chosen?'●':'—'])tr.insertCell().textContent=v
+for(const v of [i+1,n,h,p||'—',p?(gap>0?'+':'')+gap:'—',score.toFixed(2),past.map(v=>v||'—').join(' / ')||'—',tag(p),chosen?'●':'—'])tr.insertCell().textContent=v
 if(chosen){
 const box=document.createElement('span');box.dataset.tag=tag(p)
 box.append(mark(i)+'　'+n+'番 '+h,document.createElement('br'), '評価'+(i+1)+'位 ・ '+(p?p+'人気':'人気不明')+(p>=6?' ・ '+tag(p):''))

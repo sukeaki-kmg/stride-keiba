@@ -15,3 +15,15 @@ class Test(unittest.TestCase):
         self.assertEqual([p[6] for p in hits],[0,1,1])
         a['result']['started'].remove(1)
         self.assertIsNone(metrics(a))
+
+class DebutTests(unittest.TestCase):
+    def test_newcomers(self):
+        from debut import add_debut
+        r=dict(code='202612190604',title='2歳新馬',status='出馬表',field=[[i,i,'馬',0,[],0,'騎手',['2026/12/13',i,1,1,20],''] for i in range(1,5)])
+        a={}
+        add_debut(r,a,'202612190900')
+        self.assertFalse(a)
+        add_debut(r,a,'202612180800')
+        self.assertEqual(a[r['code']]['field'][0][0],4)
+        r['field']=[]
+        self.assertEqual(len(a[r['code']]['snapshot']),4)
