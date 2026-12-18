@@ -11,7 +11,9 @@ def schedule(day,s):
         k=m[1]
         if k[:4]!=day[:4] or not 1<=int(k[-2:])<=12:continue
         code=day+k[4:6]+k[-2:]
-        out[code]=dict(code=code,netid=k,title=html.unescape(name[1]),dist=distance[1],field=[],status='出馬表待ち',ready=False,stamp='')
+        start=re.search(r'class="RaceList_Itemtime">\s*(\d{1,2}):(\d{2})',part)
+        post=start[1].zfill(2)+start[2] if start else ''
+        out[code]=dict(code=code,netid=k,post=post,title=html.unescape(name[1]),dist=distance[1],field=[],status='出馬表待ち',ready=False,stamp='')
     return out
 
 def lock(r,stamp):
@@ -53,3 +55,9 @@ def metrics(record):
     plans=profile(field)['plans']
     hits=[[int(bool(set(g)&wins[k])) if g and len(result['started'])==len(field) else None for k,g in enumerate(p['groups'])] for p in plans]
     return [int(first==top[0]),int(first in top),hits]
+
+
+def result_due(code, race, stamp):
+    if code[:8]!=stamp[:8]:return code[:8]<stamp[:8]
+    post=race.get('post') or '0900'
+    return int(stamp[8:10])*60+int(stamp[10:])>=int(post[:2])*60+int(post[2:])+10

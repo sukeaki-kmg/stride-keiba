@@ -27,3 +27,12 @@ class DebutTests(unittest.TestCase):
         self.assertEqual(a[r['code']]['field'][0][0],4)
         r['field']=[]
         self.assertEqual(len(a[r['code']]['snapshot']),4)
+
+class Hourly(unittest.TestCase):
+    def test_results(self):
+        from record import result_due
+        r={'post':'1540'}
+        self.assertFalse(result_due('202612190611',r,'202612191549'))
+        self.assertTrue(result_due('202612190611',r,'202612191550'))
+        self.assertFalse(result_due('202612200611',r,'202612191815'))
+        self.assertTrue(result_due('202612190611',r,'202612200015'))

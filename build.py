@@ -4,7 +4,7 @@ from datetime import datetime,timezone,timedelta
 from logic import profile
 from debut import add_debut
 import alternate
-from record import schedule, lock, finish, metrics
+from record import schedule, lock, finish, metrics, result_due
 now=datetime.now(timezone(timedelta(hours=9)))
 sat=now.date()+timedelta(days=5-now.weekday())
 days=[(sat+timedelta(days=i)).strftime('%Y%m%d') for i in (0,1)]
@@ -110,6 +110,7 @@ def main():
         program=schedule(d,listing)
         for code,item in program.items():
             races.setdefault(code,item)['netid']=item['netid']
+            if item.get('post'):races[code]['post']=item['post']
             races[code]['checked']=now.strftime('%m/%d %H:%M')
     if not all(any(k.startswith(d) for k in races) for d in days):raise SystemExit('Schedule missing')
     stamp=now.strftime('%Y%m%d%H%M')
@@ -118,6 +119,7 @@ def main():
     print('Schedule:',len(races),'races. Rider records:',len(stats),flush=True)
     for code in sorted(races):
         if not re.fullmatch(r'\d{12}',code):continue
+        if code in archive and races[code]['ready']:continue
         path=cache/'cards'/code
         if local and not path.exists():continue
         if not local and stamp>=code[:8]+'0900':continue
@@ -134,7 +136,7 @@ def main():
         if not local and key and not r:
             source=tryfetch('https://race.netkeiba.com/race/shutuba_past.html?race_id='+key)
             r=alternate.card(source,races[code],stats,now.strftime('%m/%d %H:%M'))
-        if r and key:r['netid']=key
+        if r and key:r.update(netid=key,post=races[code].get('post',''))
         if not r and not local and not races[code]['field'] and int(code[-2:])>=8:fallback.append(code)
         if r and (not races[code]['ready'] or r['ready']):
             races[code]=r
@@ -153,13 +155,13 @@ def main():
             r=parse(code,s,stats)
             if r and not r['ready']:races[code]=r
     for code,rec in sorted(archive.items(),reverse=True):
-        if local or 'result' in rec or stamp<code[:8]+'1700' or not re.fullmatch(r'\d{12}',code):continue
+        if local or 'result' in rec or not result_due(code,races.get(code,{}),stamp) or not re.fullmatch(r'\d{12}',code):continue
         if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
         result=finish(code,tryfetch(base+code+'/'),rec)
         if not result and rec.get('netid'):
             result=alternate.result(tryfetch('https://race.netkeiba.com/race/result.html?race_id='+rec['netid']),rec)
         if result:rec['result']=result
-    if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3:
+    if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3 and failures.get('race.netkeiba.com',0)>=3:
         raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
     save(items,archive)
