@@ -1,8 +1,8 @@
 name: STRIDE
 on:
   schedule:
-    - cron: '15 23 * * 4,5,6'
-    - cron: '15 9 * * 5,6,0'
+    - cron: '15 15-23 * * 4-6'
+    - cron: '15 0-14 * * 0,5,6'
   workflow_dispatch:
     inputs:
       refresh:
