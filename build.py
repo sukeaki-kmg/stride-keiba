@@ -119,13 +119,15 @@ def main():
     fallback=[]
     print('Schedule:',len(races),'races. Rider records:',len(stats),flush=True)
     for code,rec in sorted(archive.items(),reverse=True):
-        if local or 'result' in rec or not result_due(code,races.get(code,{}),stamp) or not re.fullmatch(r'\d{12}',code):continue
+        prev=rec.get('result')
+        if prev and len(prev.get('order',{}))>=len(rec['field']):continue
+        if local or not result_due(code,races.get(code,{}),stamp) or not re.fullmatch(r'\d{12}',code):continue
         if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
         result=None
         if not result and rec.get('netid'):
             result=alternate.result(tryfetch('https://race.netkeiba.com/race/result.html?race_id='+rec['netid']),rec)
         if not rec.get('netid'):result=finish(code,tryfetch(base+code+'/'),rec)
-        if result:
+        if result and (not prev or (prev['top']==result['top'] and len(result.get('order',{}))>len(prev.get('order',{})))):
             rec['result']=dict(result,checked=now.strftime('%m/%d %H:%M'))
             print('Finished',code,result['top'],flush=True)
     for code in sorted(races):

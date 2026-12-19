@@ -54,7 +54,9 @@ def metrics(record):
     top=result['top']
     field=record['field']
     first=field[0][0]
-    if first not in result['started']:return
+    partial=bool(result.get('payout')) and len(result.get('order',{}))<len(field)
+    if first not in result['started'] and not partial:return
+    if result.get('order',{}).get(str(first)) in ('取消','除外'):return
     frames={x[0]:x[1] for x in field}
     def pair(a):return tuple(sorted(a))
     wins=[{(top[0],)},{(n,) for n in top[:3 if len(field)>=8 else 2]},
@@ -63,7 +65,7 @@ def metrics(record):
     if result.get('payout'):
         wins=[{tuple(map(int,key.split('-'))) for key in paid} for paid in result['payout']]
     plans=record.get('plans') or profile(field)['plans']
-    hits=[[int(bool(set(map(tuple,g))&wins[k])) if g and wins[k] and len(result['started'])==len(field) else None for k,g in enumerate(p['groups'])] for p in plans]
+    hits=[[int(bool(set(map(tuple,g))&wins[k])) if g and wins[k] and (len(result['started'])==len(field) or (partial and not any(x in ('取消','除外') for x in result['order'].values()))) else None for k,g in enumerate(p['groups'])] for p in plans]
     return [int(first==top[0]),int(first in top),hits]
 
 

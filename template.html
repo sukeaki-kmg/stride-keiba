@@ -180,7 +180,9 @@ const v=marks?.[2][j][i],cell=tr.insertCell()
 cell.textContent=v===1?'○ 的中':v===0?'× 不的中':'対象外';cell.className=v?'good':'miss'
 }})
 box.append(tab);finishBox.append(box)
-if(res.started.length!==saved.field.length){
+if(res.order&&Object.keys(res.order).length<saved.field.length){
+const notice=document.createElement('p');notice.textContent='上位着順・払戻を反映済み。全着順は取得待ちです。';finishBox.append(notice)
+}else if(res.started.length!==saved.field.length){
 const note=document.createElement('p');note.textContent='取消・除外などで出走頭数が変わったため券種別集計の対象外です。';finishBox.append(note)}
 if(saved.netid){const a=document.createElement('a');a.href='https://race.netkeiba.com/race/result.html?race_id='+saved.netid;a.textContent='結果・払戻を確認 ↗';finishBox.append(a)}
 }

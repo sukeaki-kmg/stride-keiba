@@ -20,7 +20,12 @@ def verify(old,new):
             assert after[k]['deadline']==deadline
             continue
         if k in current:assert current[k]['field']==prior[k]['field']
-        assert all(after[k][f]==a for f,a in v.items()),'Saved prediction changed: '+k
+        assert all(after[k][f]==a for f,a in v.items() if f!='result'),'Saved prediction changed: '+k
+        if 'result' in v:
+            old_res=v['result']
+            updated=after[k]['result']
+            assert old_res['top']==updated['top'] and old_res.get('payout')==updated.get('payout')
+            assert all(updated['order'].get(n)==pos for n,pos in old_res.get('order',{}).items())
     assert extract(new,'scores')==json.loads(json.dumps({k:metrics(v) for k,v in after.items()}))
     rows=extract(new,'races')
     codes={r['code'] for r in rows}
