@@ -60,8 +60,10 @@ def metrics(record):
     wins=[{(top[0],)},{(n,) for n in top[:3 if len(field)>=8 else 2]},
           {pair([frames[n] for n in top[:2]])},{pair(top[:2])},
           {pair(top[:2]),pair(top[1:]),pair(top[::2])},{tuple(top[:2])},{pair(top)},{tuple(top)}]
+    if result.get('payout'):
+        wins=[{tuple(map(int,key.split('-'))) for key in paid} for paid in result['payout']]
     plans=record.get('plans') or profile(field)['plans']
-    hits=[[int(bool(set(g)&wins[k])) if g and len(result['started'])==len(field) else None for k,g in enumerate(p['groups'])] for p in plans]
+    hits=[[int(bool(set(map(tuple,g))&wins[k])) if g and wins[k] and len(result['started'])==len(field) else None for k,g in enumerate(p['groups'])] for p in plans]
     return [int(first==top[0]),int(first in top),hits]
 
 

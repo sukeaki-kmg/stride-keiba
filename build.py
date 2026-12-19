@@ -118,6 +118,16 @@ def main():
     count=0
     fallback=[]
     print('Schedule:',len(races),'races. Rider records:',len(stats),flush=True)
+    for code,rec in sorted(archive.items(),reverse=True):
+        if local or 'result' in rec or not result_due(code,races.get(code,{}),stamp) or not re.fullmatch(r'\d{12}',code):continue
+        if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
+        result=None
+        if not result and rec.get('netid'):
+            result=alternate.result(tryfetch('https://race.netkeiba.com/race/result.html?race_id='+rec['netid']),rec)
+        if not rec.get('netid'):result=finish(code,tryfetch(base+code+'/'),rec)
+        if result:
+            rec['result']=dict(result,checked=now.strftime('%m/%d %H:%M'))
+            print('Finished',code,result['top'],flush=True)
     for code in sorted(races):
         if not re.fullmatch(r'\d{12}',code):continue
         if code in archive and stamp>=archive[code].get('deadline',cutoff(races[code])):continue
@@ -149,13 +159,6 @@ def main():
         if '特別登録</h2>' in s:
             r=parse(code,s,stats)
             if r and not r['ready']:races[code]=r
-    for code,rec in sorted(archive.items(),reverse=True):
-        if local or 'result' in rec or not result_due(code,races.get(code,{}),stamp) or not re.fullmatch(r'\d{12}',code):continue
-        if (now.date()-datetime.strptime(code[:8],'%Y%m%d').date()).days>5:continue
-        result=finish(code,tryfetch(base+code+'/'),rec)
-        if not result and rec.get('netid'):
-            result=alternate.result(tryfetch('https://race.netkeiba.com/race/result.html?race_id='+rec['netid']),rec)
-        if result:rec['result']=result
     if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3 and failures.get('race.netkeiba.com',0)>=3:
         raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
@@ -192,5 +195,5 @@ def save(items,archive,previous_rows=None):
     scores={k:metrics(v) for k,v in archive.items()}
     dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     block=Path('tickets.html').read_text().replace('PAYLOAD',dump([[dict(field=r['field'],plans=archive[r['code']]['plans']) if r['ready'] else None for r in items],None]))
-    dest.write_text(Path('template.html').read_text().replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
+    dest.write_text(Path('template.html').read_text().replace('LASTCHECK',now.strftime('%m/%d %H:%M')).replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
 if __name__=='__main__':main()

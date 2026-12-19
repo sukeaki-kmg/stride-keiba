@@ -53,3 +53,17 @@ class TwoHours(unittest.TestCase):
         self.assertEqual(prepare(r,a,other,'202612191600'),other)
         self.assertEqual(a,frozen)
         self.assertFalse(lock(dict(r,post=''),'202612190500'))
+
+class PersistedResults(unittest.TestCase):
+    def test_json_ticket_order_and_hits(self):
+        import json
+        from logic import profile
+        field=[[i,i,str(i),i] for i in range(1,9)]
+        plans=json.loads(json.dumps(profile(field)['plans']))
+        a=dict(field=field,plans=plans,result={'top':[2,1,4],'started':list(range(1,9))})
+        self.assertEqual(metrics(a)[2][0],[0,1,1,1,1,1,0,0])
+        self.assertEqual(metrics(a)[2][2][7],1)
+    def test_pay(self):
+        from alternate import payouts
+        x=payouts('<tr class="Umatan"><td class="Result"><span>9</span><span>2</span></td><td class="Payout">3,200円</td></tr>')
+        self.assertEqual(x[5],{'9-2':3200})

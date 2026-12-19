@@ -61,13 +61,23 @@
 <header><strong><i>///</i> STRIDE</strong><small>●　JRA 週末版</small><button onclick="play()">▷ OP 再生</button></header>
 <style>
 #trackStats{margin:16px 0;background:#0e1a28;border:1px solid #293f55;border-radius:14px;padding:15px}#trackStats summary{cursor:pointer;font-weight:600}#rates{display:flex;flex-wrap:wrap;gap:12px 35px;margin:12px 0}#rates b{display:block;font-size:20px}#rates small{font:12px system-ui}#trackStats p{font-size:12px;line-height:1.8}#grid>div{display:grid;grid-template-columns:52px repeat(12,minmax(0,1fr));gap:5px;margin:6px 0;align-items:center}#grid button{font:13px system-ui;padding:7px 0}#grid .pending{color:#8395aa;background:#0d1420}#grid .saved{color:#57f5d0}#grid .active{color:#041918;background:#57f5d0}#grid{margin:15px 0}#grid small{font:13px system-ui}#history{overflow:auto}#history tr:nth-child(2){background:none;box-shadow:none}#scope{font:12px system-ui;padding:7px;margin:8px 0} @media(max-width:680px){#grid>div{grid-template-columns:38px repeat(6,minmax(0,1fr))}#grid small{grid-row:span 2}#grid button{padding:6px 0}#rates{gap:12px}}
-</style><style>#deadline{display:inline-block;padding:6px 10px;border-radius:6px;background:#0a1424;color:#ffda87;font:600 13px system-ui;margin-top:12px}#deadline.done{color:var(--a);background:#103b37}#grid button.done:before{content:"✓";font-size:11px;margin-right:2px}#grid button.done:not(.active){border-color:#359c88}@media(max-width:680px){#grid button.done{font-size:11px}#deadline{font-size:12px}}</style><main><div id="dates"></div>
+</style><style>#deadline{display:inline-block;padding:6px 10px;border-radius:6px;background:#0a1424;color:#ffda87;font:600 13px system-ui;margin-top:12px}#deadline.done{color:var(--a);background:#103b37}#grid button.done:before{content:"✓";font-size:11px;margin-right:2px}#grid button.done:not(.active){border-color:#359c88}@media(max-width:680px){#grid button.done{font-size:11px}#deadline{font-size:12px}}</style><main><div id="dates"></div><div id="lastCheck">結果の最終確認　LASTCHECK（日本時間）　／　レース欄の「本命○」は本命1着、「本命×」は1着以外</div>
 <div id="grid"></div>
 <div id="trackStats"><div id="rates"></div><details><summary>勝率・券種別の的中率を見る</summary><select id="scope" aria-label="集計範囲"><option>選択日</option><option>今週末</option><option>累計</option></select> <select id="method" aria-label="予想方式"><option>全レース</option><option>通常戦</option><option>新馬戦</option></select>
 <div id="history"></div><p>本命勝率は予想1位が勝ったレース数 ÷ 集計対象数。各レースの発走予定2時間前に、それまでの最後の予想を固定し、結果取得後に集計します。未予想・未確定・本命取消・上位同着は除外。券種別は出走取消等で頭数が変わったレースを除き、1点以上当たれば1レース的中です。— は対象なし。</p></details></div>
 <div class="hero"><svg viewBox="0 0 500 270"><use href="#horse"/></svg><div id="venue" class="mono"></div><div id="deadline" role="status"></div><h1 id="race"></h1><p id="sub"></p><div class="line" id="line"></div></div>
 <nav><button class="active" id="horses">出馬表・近走</button><button id="jockeys">騎手年間成績</button><select aria-label="レースを選択"></select></nav>
-<div id="msg"></div><p id="note"></p><div id="rows"></div><div id="ticketSlot"></div>
+<style>
+#finishBox{background:#0d2030;border:1px solid #355468;border-radius:12px;padding:16px;margin:14px 0}
+#finishBox h3{margin:0 0 9px}#finishBox p{margin:6px 0;color:#d5e3f0}
+#finishBox a{display:inline-block;margin-top:10px}#grid button.settled:before{content:none}
+#grid button.settled:after{content:attr(data-verdict);display:block;font-size:10px;margin-top:3px}
+#grid button.won:not(.active){color:#ffdd88;border-color:#9e7b33}
+#resultsTable{overflow:auto}#resultsTable td,#resultsTable th{font:13px system-ui;padding:8px}
+#resultsTable tr:nth-child(2){box-shadow:none;background:none}
+#resultsTable td.good{color:#66ffca;font-weight:bold}#resultsTable td.miss{color:#aab9cb}
+#lastCheck{font-size:12px;color:#a6bdd1;margin:10px 0}
+</style><div id="msg"></div><div id="finishBox" hidden></div><p id="note"></p><div id="rows"></div><div id="ticketSlot"></div>
 <footer>近走指数は直近最大3走の着順の逆数に0.5を1走分加え、平均を100倍した参考値です。新馬戦は騎手指数で参考順位を表示します。未出走・記録なしは「—」。同点は馬番順、発表前は馬名順です。<br>特別登録には出走しない馬も含まれます。最新の枠順・出走取消は <a href="https://www.jra.go.jp/keiba/">JRA公式</a> でご確認ください。<br>参照　<a id="program">netkeiba・競馬番組</a>　／　<a id="source">競馬ラボ・対象レース</a>　／　<a href="https://v1.spaia-keiba.com/leading/jockey?order=asc&amp;order_column=rank&amp;year=2026">SPAIA競馬・騎手成績</a></footer>
 <script>
 const races=RACEDATA
@@ -95,7 +105,7 @@ const filtered=codes.filter(k=>!$('method').selectedIndex||($('method').selected
 const results=filtered.map(k=>scores[k]).filter(Boolean)
 const rate=values=>{const a=values.filter(x=>x!=null),n=a.length,w=a.reduce((v,x)=>v+x,0);return n?(100*w/n).toFixed(1)+'%（'+w+'/'+n+'）':'—（0件）'}
 $('rates').replaceChildren()
-for(const [name,value] of [['集計範囲',['選択日','今週末','累計'][scope]+'・'+$('method').selectedOptions[0].textContent],['保存済み',filtered.length+'件'],['本命勝率',rate(results.map(x=>x[0]))],['本命3着内率',rate(results.map(x=>x[1]))]]){
+for(const [name,value] of [['集計範囲',['選択日','今週末','累計'][scope]+'・'+$('method').selectedOptions[0].textContent],['予想保存',filtered.length+'件'],['結果取得',filtered.filter(k=>archive[k].result).length+'件'],['本命勝率',rate(results.map(x=>x[0]))],['本命3着内率',rate(results.map(x=>x[1]))]]){
 const box=document.createElement('div'),a=document.createElement('small'),b=document.createElement('b');a.textContent=name;b.textContent=value;box.append(a,b);$('rates').append(box)}
 const t=document.createElement('table')
 for(const line of [['券種','上位集中','上位拡大','穴を含める'],...['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単'].map((n,i)=>[n,...[0,1,2].map(k=>rate(results.map(x=>x[2][k][i])))])]){
@@ -125,6 +135,11 @@ for(const place of new Set(day.map(x=>x.code.slice(8,10)))){
 const row=document.createElement('div'),title=document.createElement('small');title.textContent=places[+place];row.append(title)
 for(const x of day.filter(x=>x.code.slice(8,10)===place)){
 const b=document.createElement('button');b.textContent=Number(x.code.slice(-2))+'R';b.dataset.code=x.code;b.title=x.title+'・'+x.status;b.className=x===r?'active':archive[x.code]?'saved':x.field.length?'':'pending'
+if(archive[x.code]?.result){
+const w=scores[x.code]?.[0]
+b.dataset.verdict=w===1?'本命○':w===0?'本命×':'対象外'
+b.classList.add('settled');if(w)b.classList.add('won')
+}
 b.onclick=()=>{pick.selectedIndex=races.indexOf(x);pick.dispatchEvent(new Event('change'))};row.append(b)}
 $('grid').append(row)}
 updateBadges()
@@ -144,6 +159,31 @@ $('rows').hidden=!h.length
 $('note').hidden=!h.length
 if(!h.length)$('msg').textContent='出馬表の取得待ちです。予想と勝率の集計にはまだ含めていません。'
 const saved=archive[r.code]
+const finishBox=$('finishBox'),res=saved?.result,marks=scores[r.code]
+finishBox.replaceChildren();finishBox.hidden=!res
+if(res){
+const title=document.createElement('h3')
+title.textContent='確定結果　'+(marks?(marks[0]?'本命的中':'本命不的中'):'本命は集計対象外')
+finishBox.append(title)
+for(const [idx,n] of res.top.entries()){
+const line=document.createElement('p')
+line.textContent=(idx+1)+'着　'+n+'番　'+saved.field.find(x=>x[0]===n)?.[2]
+finishBox.append(line)}
+const box=document.createElement('div');box.id='resultsTable'
+const tab=document.createElement('table')
+const heading=tab.insertRow()
+for(const t of ['券種','上位集中','上位拡大','7頭候補']){const th=document.createElement('th');th.textContent=t;heading.append(th)}
+;['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単'].forEach((name,i)=>{
+const tr=tab.insertRow();tr.insertCell().textContent=name
+for(let j=0;j<3;j++){
+const v=marks?.[2][j][i],cell=tr.insertCell()
+cell.textContent=v===1?'○ 的中':v===0?'× 不的中':'対象外';cell.className=v?'good':'miss'
+}})
+box.append(tab);finishBox.append(box)
+if(res.started.length!==saved.field.length){
+const note=document.createElement('p');note.textContent='取消・除外などで出走頭数が変わったため券種別集計の対象外です。';finishBox.append(note)}
+if(saved.netid){const a=document.createElement('a');a.href='https://race.netkeiba.com/race/result.html?race_id='+saved.netid;a.textContent='結果・払戻を確認 ↗';finishBox.append(a)}
+}
 if(saved){
 $('msg').hidden=false
 $('msg').textContent=(saved.method==='debut'?'新馬戦・騎手成績による参考本命　':'本命　')+saved.field[0][0]+'番 '+saved.field[0][2]+(saved.result?'　／　確定上位 '+saved.result.top.join(' → ')+'　／　'+(scores[r.code]?(scores[r.code][0]?'本命1着':'本命1着外'):'集計対象外'):'　／　予想保存 '+hm(saved.at))
@@ -170,6 +210,10 @@ row([score?i+1:'—',n,name,rider,score||'—',total||'—',pct(1),pct(3),f,rec?
 }else{
 row(['順位','馬番','馬名','騎手','指数','前走','2走前','3走前','枠','人気'],true)
 h.forEach(([n,f,name,p,form,score,rider,rec,flag],i)=>row([flag||(score?i+1:'—'),n||'—',name,rider,score||'—',...[0,1,2].map(k=>form[k]?form[k]+'着':'—'),f||'—',p||'—']))}}
+if(!j&&res?.order)Array.from(table.rows).forEach((row,i)=>{
+const cell=document.createElement(i?'td':'th'),pos=i?res.order[h[i-1][0]]:null
+cell.textContent=i?(pos?(/^\d+$/.test(pos)?pos+'着':pos):'—'):'着順';row.insertBefore(cell,row.cells[1])
+})
 $('rows').replaceChildren(table);$('rows').scrollTop=0
 }
 races.forEach((r,i)=>pick.add(new Option(label(r.code)+'　'+r.title,i)))
@@ -206,7 +250,24 @@ lastMinute=stamp;updateBadges()
 }
 setInterval(tick,1000)
 document.addEventListener('visibilitychange',tick)
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
+let checking=false
+async function checkUpdate(){
+if(checking||document.hidden||!navigator.onLine||location.protocol==='file:')return
+checking=true
+try{
+const url=new URL(location.href);url.search=''
+const reply=await fetch(url,{cache:'no-store'})
+if(!reply.ok)return
+const source=await reply.text()
+const updated=source.split('const archive=')[1]?.split('\n')[0]
+if(updated && Object.entries(JSON.parse(updated)).some(([k,v])=>v.result&&!archive[k]?.result)){
+url.searchParams.set('race',races[pick.selectedIndex].code);url.searchParams.set('refresh',Date.now());location.replace(url)
+}
+}catch{}finally{checking=false}
+}
+setInterval(checkUpdate,300000)
+document.addEventListener('visibilitychange',checkUpdate)
+if(!new URL(location.href).searchParams.has('refresh')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
 document.documentElement.classList.remove('introPending')
 </script>
 TICKETHTML

@@ -30,6 +30,7 @@ def result(source,rec):
     names={x[0]:x[2] for x in rec['field']}
     started=[]
     ranks={}
+    order={}
     for row in source.split('</tr>'):
         if 'HorseNameSpan' not in row:continue
         cells=re.findall(r'<td[^>]*>(.*?)</td>',row,re.S)
@@ -37,7 +38,29 @@ def result(source,rec):
         pos,frame,num=map(clean,cells[:3])
         name=re.search(r'class="HorseNameSpan">([^<]+)',row)
         if not name or not num.isdigit() or names.get(int(num))!=clean(name[1]):continue
+        order[num]=pos
         if pos.isdigit() or pos in ('中止','失格','中','失'):started.append(int(num))
         if pos.isdigit():ranks.setdefault(int(pos),[]).append(int(num))
     if all(len(ranks.get(i,[]))==1 for i in (1,2,3)):
-        return dict(top=[ranks[i][0] for i in (1,2,3)],started=sorted(set(started)))
+        top=[ranks[i][0] for i in (1,2,3)]
+        pay=payouts(source)
+        if str(top[0]) not in pay[0] or '-'.join(map(str,top)) not in pay[7]:return
+        return dict(top=top,started=sorted(set(started)),order=order,payout=pay)
+
+def payouts(source):
+    data=[]
+    for i,typ in enumerate(('Tansho','Fukusho','Wakuren','Umaren','Wide','Umatan','Fuku3','Tan3')):
+        row=re.search(r'<tr class="'+typ+r'">(.*?)</tr>',source,re.S)
+        m=re.search(r'<td class="Result">(.*?)</td>.*?<td class="Payout">(.*?)</td>',row[1],re.S) if row else None
+        paid={}
+        if m:
+            nums=list(map(int,re.findall(r'<span>\s*(\d+)\s*</span>',m[1])))
+            amounts=[int(v.replace(',','')) for v in re.findall(r'([0-9,]+)円',m[2])]
+            size=[1,1,2,2,2,2,3,3][i]
+            if len(nums)==size*len(amounts):
+                for j,amount in enumerate(amounts):
+                    ns=nums[size*j:size*(j+1)]
+                    if i not in (5,7):ns.sort()
+                    paid['-'.join(map(str,ns))]=amount
+        data.append(paid)
+    return data

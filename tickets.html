@@ -12,11 +12,11 @@ const el=id=>document.getElementById(id)
 el('ticketSlot').append(el('bets'))
 const names=['単勝','複勝','枠連','馬連','ワイド','馬単','3連複','3連単']
 const rules=['1着の馬','各馬が3着以内（5〜7頭は2着以内）','1・2着の枠番号、順不同','1・2着の馬、順不同','ともに3着以内の2頭、順不同','1着 → 2着の順','上位3頭、順不同','1着 → 2着 → 3着の順']
-let mode=6,shown=false,plan=2
+let mode=6,plan=2
 const selector=document.querySelector('nav select')
 el('basis').textContent=payout?'阪神JF｜レース後の再現試算。近走と騎手成績で順位を決め、確定単勝人気を穴候補の選定に使用。事前予想の実績ではありません。':'近走指数の全頭順位と取得時の単勝人気を比較します。取得時の人気は最終人気と異なる場合があります。'
 el('legend').textContent=(payout?'評価指数は直近最大3走の着順の逆数に0.5を1走分加えた平均を80%、12月6日時点の補正勝率（勝数＋2）÷（騎乗数＋20）を20%として100倍。':'評価指数は近走の着順から計算。同点は馬番順。')+' 人気差は人気順位から評価順位を引いた値。プラスは人気より高評価。穴は6〜9番人気、大穴は10番人気以下。人気不明は「—」。指数は的中確率ではありません。'
-el('reveal').hidden=!payout
+el('reveal').hidden=true
 function chip(parent,text,hit=false){const a=document.createElement('span');a.textContent=text;if(hit)a.className='hit';el(parent).append(a)}
 function render(){
 const info=data[selector.selectedIndex]
@@ -25,6 +25,7 @@ if(!info)return
 const debut=races[selector.selectedIndex].method==='debut'
 el('basis').textContent=debut?'新馬戦の参考買い目。騎手指数の順位を使用します。':'近走指数と取得時の人気を使用します。'
 el('legend').textContent=(debut?'騎手指数は補正した勝率と3着内率の平均です。':'近走指数は過去の着順から計算します。')+' 人気差は人気順位から評価順位を引いた値です。人気未取得時は評価順で補完します。'
+const rec=archive[races[selector.selectedIndex].code],res=rec?.result,marks=scores[races[selector.selectedIndex].code]?.[2]
 const {field,plans}=info,{top,groups}=plans[plan],group=groups[mode]
 el('leaders').replaceChildren();el('picks').replaceChildren()
 const tag=p=>p>=10?'大穴':p>=6?'穴':p?'人気上位':'人気不明'
@@ -32,6 +33,7 @@ const mark=i=>['◎ 本命','○ 対抗','▲ 単穴','△ 連下','△ 連下']
 Array.from(el('profiles').children).forEach((b,i)=>{
 const n=plans[i].groups[mode].length
 b.textContent=['上位集中','上位拡大',field.some(x=>x[3]>=6)?'穴を含める':'評価順'][i]+' '+plans[i].top.length+'頭\n'+n+'点 ／ '+(n*100).toLocaleString()+'円'
+if(res)b.textContent+='\n'+(marks?.[i][mode]===1?'○ 的中':marks?.[i][mode]===0?'× 不的中':'対象外')
 b.classList.toggle('active',i===plan);b.setAttribute('aria-pressed',i===plan)
 })
 const table=document.createElement('table')
@@ -52,18 +54,19 @@ el('strategy').textContent=['上位3頭を選択。単勝は本命のみ。','�
 Array.from(el('choices').children).forEach((b,i)=>{b.classList.toggle('active',i===mode);b.setAttribute('aria-pressed',i===mode)})
 const sep=[5,7].includes(mode)?' → ':' − '
 el('rule').textContent=rules[mode]+'　｜　'+group.length+'点　・　各100円換算 '+group.length*100+'円'
+const payments=res?.payout?.[mode],valid=marks?.[plan][mode]!=null && payments
 let total=0
-for(const g of group){
-const paid=shown?payout[mode][g.join('-')]||0:0
-total+=paid;chip('picks',g.map(n=>n+(mode===2?'枠':'')).join(sep)+(paid?'　的中 '+paid.toLocaleString()+'円':''),paid>0)
+for(const g of [...group].sort((a,b)=>(payments?.[b.join('-')]||0)-(payments?.[a.join('-')]||0))){
+const paid=valid?payments[g.join('-')]||0:0
+total+=paid
+chip('picks',g.map(n=>n+(mode===2?'枠':'')).join(sep)+(valid?(paid?'　○ 的中 '+paid.toLocaleString()+'円':'　×') :''),paid>0)
 }
 if(!group.length)chip('picks','組み合わせなし')
-el('pay').textContent=shown?'確定　'+Object.keys(payout[mode]).map(k=>k.split('-').join(sep)).join(' ／ ')+'　｜　試算払戻 '+total.toLocaleString()+'円　差引 '+(total-group.length*100).toLocaleString()+'円':''
-el('reveal').textContent=shown?'照合を閉じる':'確定結果と照合'
+el('pay').textContent=!res?'結果待ち':!valid?'券種別の照合対象外':(total?'○ 的中':'× 不的中')+'　｜　払戻 '+total.toLocaleString()+'円　差引 '+(total-group.length*100).toLocaleString()+'円（各100円の試算）'
 }
 for(let i=0;i<3;i++){const b=document.createElement('button');b.onclick=()=>{plan=i;render()};el('profiles').append(b)}
 names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{mode=i;render()};el('choices').append(b)})
-el('reveal').onclick=()=>{shown=!shown;render()}
+
 if(selector)selector.addEventListener('change',render)
 render()
 })
