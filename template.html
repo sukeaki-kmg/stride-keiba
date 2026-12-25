@@ -61,7 +61,7 @@
 <header><strong><i>///</i> STRIDE</strong><small>●　JRA 週末版</small><button onclick="play()">▷ OP 再生</button></header>
 <style>
 #trackStats{margin:16px 0;background:#0e1a28;border:1px solid #293f55;border-radius:14px;padding:15px}#trackStats summary{cursor:pointer;font-weight:600}#rates{display:flex;flex-wrap:wrap;gap:12px 35px;margin:12px 0}#rates b{display:block;font-size:20px}#rates small{font:12px system-ui}#trackStats p{font-size:12px;line-height:1.8}#grid>div{display:grid;grid-template-columns:52px repeat(12,minmax(0,1fr));gap:5px;margin:6px 0;align-items:center}#grid button{font:13px system-ui;padding:7px 0}#grid .pending{color:#8395aa;background:#0d1420}#grid .saved{color:#57f5d0}#grid .active{color:#041918;background:#57f5d0}#grid{margin:15px 0}#grid small{font:13px system-ui}#history{overflow:auto}#history tr:nth-child(2){background:none;box-shadow:none}#scope{font:12px system-ui;padding:7px;margin:8px 0} @media(max-width:680px){#grid>div{grid-template-columns:38px repeat(6,minmax(0,1fr))}#grid small{grid-row:span 2}#grid button{padding:6px 0}#rates{gap:12px}}
-</style><style>#deadline{display:inline-block;padding:6px 10px;border-radius:6px;background:#0a1424;color:#ffda87;font:600 13px system-ui;margin-top:12px}#deadline.done{color:var(--a);background:#103b37}#grid button.done:before{content:"✓";font-size:11px;margin-right:2px}#grid button.done:not(.active){border-color:#359c88}@media(max-width:680px){#grid button.done{font-size:11px}#deadline{font-size:12px}}</style><main><div id="dates"></div><div id="lastCheck">結果の最終確認　LASTCHECK（日本時間）　／　レース欄の「本命○」は本命1着、「本命×」は1着以外</div>
+</style><style>#deadline{display:inline-block;padding:6px 10px;border-radius:6px;background:#0a1424;color:#ffda87;font:600 13px system-ui;margin-top:12px}#deadline.done{color:var(--a);background:#103b37}#grid button.done:before{content:"✓";font-size:11px;margin-right:2px}#grid button.done:not(.active){border-color:#359c88}@media(max-width:680px){#grid button.done{font-size:11px}#deadline{font-size:12px}}</style><main><a id="grand" hidden href="?race=202612270611&amp;special=arima">有馬記念 <b>GⅠ</b>　特設ページ　／　全頭分析・オッズ　↗</a><div id="dates"></div><div id="lastCheck">結果の最終確認　LASTCHECK（日本時間）　／　レース欄の「本命○」は本命1着、「本命×」は1着以外</div>
 <div id="grid"></div>
 <div id="trackStats"><div id="rates"></div><details><summary>勝率・券種別の的中率を見る</summary><select id="scope" aria-label="集計範囲"><option>選択日</option><option>今週末</option><option>累計</option></select> <select id="method" aria-label="予想方式"><option>全レース</option><option>通常戦</option><option>新馬戦</option></select>
 <div id="history"></div><p>本命勝率は予想1位が勝ったレース数 ÷ 集計対象数。各レースの発走予定2時間前に、それまでの最後の予想を固定し、結果取得後に集計します。未予想・未確定・本命取消・上位同着は除外。券種別は出走取消等で頭数が変わったレースを除き、1点以上当たれば1レース的中です。— は対象なし。</p></details></div>
@@ -80,6 +80,7 @@
 </style><div id="msg"></div><div id="finishBox" hidden></div><p id="note"></p><div id="rows"></div><div id="ticketSlot"></div>
 <footer>近走指数は直近最大3走の着順の逆数に0.5を1走分加え、平均を100倍した参考値です。新馬戦は騎手指数で参考順位を表示します。未出走・記録なしは「—」。同点は馬番順、発表前は馬名順です。<br>特別登録には出走しない馬も含まれます。最新の枠順・出走取消は <a href="https://www.jra.go.jp/keiba/">JRA公式</a> でご確認ください。<br>参照　<a id="program">netkeiba・競馬番組</a>　／　<a id="source">競馬ラボ・対象レース</a>　／　<a href="https://v1.spaia-keiba.com/leading/jockey?order=asc&amp;order_column=rank&amp;year=2026">SPAIA競馬・騎手成績</a></footer>
 <script>
+const arimaOdds=ARIMAODDS
 const races=RACEDATA
 const archive=ARCHIVEDATA
 const scores=SCOREDATA
@@ -232,7 +233,8 @@ $('dates').append(btn)}
 pick.onchange=draw
 $('horses').onclick=()=>{j=false;draw()};$('jockeys').onclick=()=>{j=true;draw()}
 $('dates').firstElementChild.click()
-const focused=new URL(location.href).searchParams.get('race')
+const special=new URL(location.href).searchParams.get('special')==='arima'
+const focused=special?'202612270611':new URL(location.href).searchParams.get('race')
 const chosen=races.findIndex(r=>r.code===focused)
 if(chosen>=0){
 $('dates').children[days.indexOf(focused.slice(0,8))].click()
@@ -262,8 +264,9 @@ const reply=await fetch(url,{cache:'no-store'})
 if(!reply.ok)return
 const source=await reply.text()
 const updated=source.split('const archive=')[1]?.split('\n')[0]
-if(updated && Object.entries(JSON.parse(updated)).some(([k,v])=>v.result&&!archive[k]?.result)){
-url.searchParams.set('race',races[pick.selectedIndex].code);url.searchParams.set('refresh',Date.now());location.replace(url)
+const oddsLine=source.split('const arimaOdds=')[1]?.split('\n')[0]
+if((special && oddsLine && oddsLine!==JSON.stringify(arimaOdds)) || updated && Object.entries(JSON.parse(updated)).some(([k,v])=>v.result&&!archive[k]?.result)){
+if(special)url.searchParams.set('special','arima');url.searchParams.set('race',races[pick.selectedIndex].code);url.searchParams.set('refresh',Date.now());location.replace(url)
 }
 }catch{}finally{checking=false}
 }
@@ -273,4 +276,6 @@ if(!new URL(location.href).searchParams.has('refresh')&&!matchMedia('(prefers-re
 document.documentElement.classList.remove('introPending')
 </script>
 TICKETHTML
+<link rel="stylesheet" href="arima.css">
+<script src="arima.js"></script>
 </main></html>

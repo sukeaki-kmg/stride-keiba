@@ -1,3 +1,4 @@
+import arima
 import re, json, sys, time, subprocess, html
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
@@ -164,7 +165,10 @@ def main():
     if not local and now.weekday() in (4,5) and not count and failures.get('www.keibalab.jp',0)>=3 and failures.get('race.netkeiba.com',0)>=3:
         raise SystemExit('Race card host unavailable')
     items=[races[k] for k in sorted(races)]
-    save(items,archive,previous_rows)
+    market=read('arimaOdds',{})
+    if arima.CODE in races and not local:
+        market=arima.update(market,tryfetch)
+    save(items,archive,previous_rows,market)
     print(len(items),len(stats),sum(len(r['field']) for r in items),count)
 
 def prepare(r,archive,old,stamp):
@@ -191,11 +195,11 @@ def prepare(r,archive,old,stamp):
     archive[code]=rec
     return r
 
-def save(items,archive,previous_rows=None):
+def save(items,archive,previous_rows=None,market=None):
     timestamp=datetime.now(now.tzinfo).strftime('%Y%m%d%H%M')
     items=[prepare(r,archive,(previous_rows or {}).get(r['code']),timestamp) for r in items]
     scores={k:metrics(v) for k,v in archive.items()}
     dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     block=Path('tickets.html').read_text().replace('PAYLOAD',dump([[dict(field=r['field'],plans=archive[r['code']]['plans']) if r['ready'] else None for r in items],None]))
-    dest.write_text(Path('template.html').read_text().replace('LASTCHECK',now.strftime('%m/%d %H:%M')).replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
+    dest.write_text(Path('template.html').read_text().replace('LASTCHECK',now.strftime('%m/%d %H:%M')).replace('ARIMAODDS',dump(market or {})).replace('RACEDATA',dump(items)).replace('ARCHIVEDATA',dump(archive)).replace('SCOREDATA',dump(scores)).replace('TICKETHTML',block))
 if __name__=='__main__':main()
